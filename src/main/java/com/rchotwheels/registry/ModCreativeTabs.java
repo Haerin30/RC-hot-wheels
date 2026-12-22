@@ -19,6 +19,7 @@ public final class ModCreativeTabs {
                     .displayItems((parameters, output) -> {
                         output.accept(ModItems.RC_CONTROLLER.get());
                         output.accept(ModItems.RC_STALL.get());
+                        output.accept(ModItems.RC_GLASS_CASE.get());
                         for (CarVariant variant : CarVariant.values()) {
                             output.accept(ModItems.getCardedItem(variant));
                         }

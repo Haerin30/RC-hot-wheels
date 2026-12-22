@@ -1,6 +1,7 @@
 package com.rchotwheels.registry;
 
 import com.rchotwheels.RcHotWheelsMod;
+import com.rchotwheels.block.RcGlassCaseBlock;
 import com.rchotwheels.block.RcStallBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -17,6 +18,16 @@ public final class ModBlocks {
                     .mapColor(MapColor.COLOR_ORANGE)
                     .strength(2.5F)
                     .sound(SoundType.WOOD)
+                    .noOcclusion())
+    );
+
+    public static final DeferredBlock<RcGlassCaseBlock> RC_GLASS_CASE = BLOCKS.register(
+            "rc_glass_case",
+            () -> new RcGlassCaseBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_BLACK)
+                    .strength(1.5F)
+                    .sound(SoundType.GLASS)
+                    .lightLevel(state -> 5)
                     .noOcclusion())
     );
 

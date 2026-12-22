@@ -80,6 +80,13 @@ public final class ModVillagerTrades {
                 0.05F
         ));
         trades.get(3).add((trader, rand) -> new MerchantOffer(
+                new ItemCost(Items.EMERALD, 4),
+                new ItemStack(ModItems.RC_GLASS_CASE.get(), 2),
+                12,
+                10,
+                0.05F
+        ));
+        trades.get(3).add((trader, rand) -> new MerchantOffer(
                 new ItemCost(Items.REDSTONE, 12),
                 new ItemStack(Items.EMERALD, 1),
                 14,

@@ -40,6 +40,9 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> RC_STALL =
             ITEMS.registerSimpleBlockItem("rc_stall", ModBlocks.RC_STALL);
 
+    public static final DeferredItem<BlockItem> RC_GLASS_CASE =
+            ITEMS.registerSimpleBlockItem("rc_glass_case", ModBlocks.RC_GLASS_CASE);
+
     public static RcCarItem getCarItem(CarVariant variant) {
         return CAR_ITEMS.get(variant).get();
     }

@@ -1,0 +1,12 @@
+{
+  "variants": {
+    "facing=north,has_carded=false": { "model": "rchotwheels:block/rc_glass_case" },
+    "facing=east,has_carded=false":  { "model": "rchotwheels:block/rc_glass_case", "y": 90 },
+    "facing=south,has_carded=false": { "model": "rchotwheels:block/rc_glass_case", "y": 180 },
+    "facing=west,has_carded=false":  { "model": "rchotwheels:block/rc_glass_case", "y": 270 },
+    "facing=north,has_carded=true":  { "model": "rchotwheels:block/rc_glass_case_vitrine" },
+    "facing=east,has_carded=true":   { "model": "rchotwheels:block/rc_glass_case_vitrine", "y": 90 },
+    "facing=south,has_carded=true":  { "model": "rchotwheels:block/rc_glass_case_vitrine", "y": 180 },
+    "facing=west,has_carded=true":   { "model": "rchotwheels:block/rc_glass_case_vitrine", "y": 270 }
+  }
+}

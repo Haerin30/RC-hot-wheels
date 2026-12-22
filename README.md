@@ -15,6 +15,10 @@ Drive miniature RC Hot Wheels cars around your Minecraft 1.21.1 world with arcad
   - Cars traded from the **RC Hot Wheels Dealer** come **carded in real-life blister packs**!
   - **Display Mint-in-Box**: Right-click any wall to hang on a pegboard or right-click a shelf/table to stand on a mini easel—renders the collector card, a 3D miniature casting inside, and a translucent glossy plastic blister bubble.
   - **Unbox & Drive**: Hold Right-click in the air (or Sneak + Hold Right-click) to rip open the blister pack with a tearing/peeling animation, flying cardboard crumbs, and an elastic collector reveal!
+- **RC Glass Display Case / Collector Shelf**:
+  - Craft (or buy from the dealer) stackable, softly LED-lit **RC Glass Display Cases** to build a Hot Wheels showroom wall!
+  - Right-click the lower or upper half of the case with up to **2 loose 3D RC cars** to angle them on the 2-tier glass shelves, or place **1 Mint-in-Box Carded Pack** inside (the middle glass shelf automatically hides to form a full-height collector vitrine).
+  - Right-click with an empty hand to take cars back out.
 - **RC Hot Wheels Stall & Villager Dealer**:
   - Craft and place an **RC Hot Wheels Stall** near an unemployed villager to assign them the **RC Hot Wheels Dealer** profession (dealers stay close to their stall so they are always easy to find!).
   - Trade **Emeralds** across 5 tiers (Novice → Master) for Carded RC packs (Flame Runner, McLaren, Porsche, Lamborghini, Formula 1, and Bugatti), remote controllers, track/drift supplies, and extra stalls.
@@ -49,7 +53,7 @@ Requires **Java 21** (automatically provisioned via Gradle toolchains if needed)
 ./gradlew build
 ```
 
-The compiled mod JAR will be output to `build/libs/rchotwheels-1.2.3.jar`.
+The compiled mod JAR will be output to `build/libs/rchotwheels-1.3.0.jar`.
 
 To test directly in a dev client:
 
