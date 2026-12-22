@@ -169,22 +169,39 @@ public final class MegaCircuitLayout {
                         floor = wideRoad;
                     }
                 } else if (dist <= 4.45) {
-                    // Curved red-and-white F1 apex rumble-strip curbs!
-                    floor = ((lx + lz) & 1) == 0 ? Blocks.RED_CONCRETE.defaultBlockState() : Blocks.WHITE_CONCRETE.defaultBlockState();
+                    // Curved red-and-white F1 apex rumble-strip curbs with recessed night LED lights!
+                    if (Math.floorMod(lx + lz, 6) == 0 && Math.floorMod(lx, 2) == 0) {
+                        floor = Blocks.SEA_LANTERN.defaultBlockState();
+                    } else {
+                        floor = ((lx + lz) & 1) == 0 ? Blocks.RED_CONCRETE.defaultBlockState() : Blocks.WHITE_CONCRETE.defaultBlockState();
+                    }
                 } else if (!inInfield[gx][gz] && dist <= 6.2 && Math.abs(nearest.curvature) > 0.065) {
-                    // Wide Formula 1 gravel runoff traps outside corners!
-                    floor = Blocks.SMOOTH_SANDSTONE.defaultBlockState();
+                    // Wide Formula 1 gravel runoff traps with recessed anti-mob lights!
+                    floor = (Math.floorMod(lx, 6) == 0 && Math.floorMod(lz, 6) == 0)
+                            ? Blocks.SEA_LANTERN.defaultBlockState()
+                            : Blocks.SMOOTH_SANDSTONE.defaultBlockState();
                 } else if (lz >= -25 && lz <= -17 && lx >= -12 && lx <= 12) {
-                    // Grand Pit Lane & Showroom Complex pad
-                    floor = pitFloor;
+                    // Grand Pit Lane & Showroom Complex pad (well-lit!)
+                    floor = (Math.floorMod(lx, 5) == 0 && (lz == -24 || lz == -18))
+                            ? Blocks.SEA_LANTERN.defaultBlockState()
+                            : pitFloor;
                 } else if (lz >= -11 && lz <= -2 && lx >= -16 && lx <= -4) {
-                    // Packed Ice Drift Practice Donut Pad inside the infield!
-                    floor = Blocks.PACKED_ICE.defaultBlockState();
+                    // Packed Ice Drift Practice Donut Pad with recessed glow!
+                    floor = (Math.floorMod(lx, 5) == 0 && Math.floorMod(lz, 5) == 0)
+                            ? Blocks.SEA_LANTERN.defaultBlockState()
+                            : Blocks.PACKED_ICE.defaultBlockState();
                 } else if (lz >= 4 && lz <= 18 && lx >= -16 && lx <= 14) {
-                    // Mega Infield Stunt Jump Park runway
-                    floor = stuntFloor;
+                    // Mega Infield Stunt Jump Park runway (lit flush)
+                    floor = (Math.floorMod(lx, 6) == 0 && (lz == 5 || lz == 11 || lz == 17))
+                            ? Blocks.SEA_LANTERN.defaultBlockState()
+                            : stuntFloor;
                 } else {
-                    floor = ((lx / 2 + lz / 2) & 1) == 0 ? turf : turfLight;
+                    // Striped stadium turf with recessed 6x6 anti-mob floodlight grid (prevents ALL mob spawns!)
+                    if (Math.floorMod(lx, 6) == 0 && Math.floorMod(lz, 6) == 0) {
+                        floor = Blocks.SEA_LANTERN.defaultBlockState();
+                    } else {
+                        floor = ((lx / 2 + lz / 2) & 1) == 0 ? turf : turfLight;
+                    }
                 }
 
                 trackAndTurf.add(new GrandPrixArenaLayout.Placement(
@@ -254,26 +271,59 @@ public final class MegaCircuitLayout {
                     ModBlocks.HOTWHEELS_TRACK.get().defaultBlockState().setValue(HotWheelsTrackBlock.FACING, stuntWest), false));
         }
 
-        // Phase 4C: Organic Curved Outer Stadium Barriers & Safety Catch-Fencing!
+        // Phase 4C: Continuous Trackside F1 Guardrail Borders on BOTH sides of the road (prevents going off track!)
+        // + Organic Curved Outer Stadium Barriers & Safety Catch-Fencing!
         List<int[]> perimeterPositions = new ArrayList<>();
         for (int lx = -HALF_X; lx <= HALF_X; lx++) {
             for (int lz = -HALF_Z; lz <= HALF_Z; lz++) {
                 int gx = lx + HALF_X;
                 int gz = lz + HALF_Z;
-                if (isPerimeterCell(inStadium, gx, gz, width, depth)) {
-                    BlockState barrier = ((Math.abs(lx + lz)) % 3 == 0)
-                            ? Blocks.ORANGE_CONCRETE.defaultBlockState()
-                            : Blocks.WHITE_CONCRETE.defaultBlockState();
+                if (!inStadium[gx][gz]) {
+                    continue;
+                }
+
+                boolean isPerimeter = isPerimeterCell(inStadium, gx, gz, width, depth);
+                if (isPerimeter) {
+                    BlockState barrier;
+                    if (Math.floorMod(lx + lz, 8) == 0) {
+                        barrier = Blocks.SEA_LANTERN.defaultBlockState();
+                    } else {
+                        barrier = ((Math.abs(lx + lz)) % 3 == 0)
+                                ? Blocks.ORANGE_CONCRETE.defaultBlockState()
+                                : Blocks.WHITE_CONCRETE.defaultBlockState();
+                    }
                     propsAndWalls.add(new GrandPrixArenaLayout.Placement(
                             GrandPrixArenaLayout.toWorld(centerGround, lx, 1, lz, facing), barrier, false));
                     propsAndWalls.add(new GrandPrixArenaLayout.Placement(
                             GrandPrixArenaLayout.toWorld(centerGround, lx, 2, lz, facing), Blocks.IRON_BARS.defaultBlockState(), false));
                     perimeterPositions.add(new int[]{lx, lz});
+                    continue;
+                }
+
+                // 1-block-tall trackside guardrail hugging BOTH inner and outer edges of the entire 7-lane curved road!
+                double dist = distGrid[gx][gz];
+                if (dist > 4.45 && dist <= 5.45) {
+                    // Leave a clean 4-block Pit Lane access opening in front of the Grand Pit Pavilion & keep Race Podium clear
+                    boolean isPitOpening = (inInfield[gx][gz] && lx >= -2 && lx <= 1 && lz >= -32 && lz <= -28);
+                    boolean isPodiumSpot = (lx == 2 && lz == -30);
+                    boolean isStartArchPillar = (lx == 0 && (lz == -40 || lz == -32));
+                    if (!isPitOpening && !isPodiumSpot && !isStartArchPillar) {
+                        BlockState guardrail;
+                        if (Math.floorMod(lx + lz, 8) == 0) {
+                            guardrail = Blocks.SEA_LANTERN.defaultBlockState();
+                        } else {
+                            guardrail = ((lx + lz) & 1) == 0
+                                    ? Blocks.RED_CONCRETE.defaultBlockState()
+                                    : Blocks.WHITE_CONCRETE.defaultBlockState();
+                        }
+                        propsAndWalls.add(new GrandPrixArenaLayout.Placement(
+                                GrandPrixArenaLayout.toWorld(centerGround, lx, 1, lz, facing), guardrail, false));
+                    }
                 }
             }
         }
 
-        // Twin Main Grandstand Bleachers overlooking the North Start/Finish Straight!
+        // Twin Main Grandstand Bleachers overlooking the North Start/Finish Straight (+ night lanterns!)
         for (int lx = -20; lx <= 18; lx++) {
             if (Math.abs(lx) <= 1) {
                 continue; // Center VIP walkway gap
@@ -287,6 +337,10 @@ public final class MegaCircuitLayout {
             propsAndWalls.add(new GrandPrixArenaLayout.Placement(
                     GrandPrixArenaLayout.toWorld(centerGround, lx, 3, -43, facing),
                     Blocks.QUARTZ_STAIRS.defaultBlockState().setValue(StairBlock.FACING, GrandPrixArenaLayout.rotateDir(Direction.NORTH, facing)), false));
+            if (Math.floorMod(lx, 6) == 0) {
+                propsAndWalls.add(new GrandPrixArenaLayout.Placement(
+                        GrandPrixArenaLayout.toWorld(centerGround, lx, 4, -43, facing), Blocks.LANTERN.defaultBlockState(), false));
+            }
         }
 
         // Phase 5A: Towering Checkered Start/Finish Gantry Archway spanning the 7-lane Main Straight (x = 0, z = -40..-32)!
@@ -304,9 +358,9 @@ public final class MegaCircuitLayout {
             }
         }
 
-        // Phase 5B: 14 Tall Stadium Floodlight Towers spaced evenly around the 101x101 curved perimeter!
+        // Phase 5B: 22 Tall Stadium Floodlight Towers spaced evenly around the 101x101 curved perimeter!
         if (!perimeterPositions.isEmpty()) {
-            int towerCount = 14;
+            int towerCount = 22;
             int step = Math.max(1, perimeterPositions.size() / towerCount);
             for (int t = 0; t < towerCount; t++) {
                 int[] pos = perimeterPositions.get((t * step) % perimeterPositions.size());

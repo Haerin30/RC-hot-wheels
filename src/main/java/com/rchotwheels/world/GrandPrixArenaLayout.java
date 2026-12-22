@@ -161,20 +161,34 @@ public final class GrandPrixArenaLayout {
                         floor = wideRoad;
                     }
                 } else if (dist <= 3.35) {
-                    // Iconic curved Formula 1 red-and-white rumble-strip apex curbs!
-                    floor = ((lx + lz) & 1) == 0 ? Blocks.RED_CONCRETE.defaultBlockState() : Blocks.WHITE_CONCRETE.defaultBlockState();
+                    // Iconic curved Formula 1 red-and-white rumble-strip apex curbs with recessed night LED lights!
+                    if (Math.floorMod(lx + lz, 6) == 0 && Math.floorMod(lx, 2) == 0) {
+                        floor = Blocks.SEA_LANTERN.defaultBlockState();
+                    } else {
+                        floor = ((lx + lz) & 1) == 0 ? Blocks.RED_CONCRETE.defaultBlockState() : Blocks.WHITE_CONCRETE.defaultBlockState();
+                    }
                 } else if (!inInfield[gx][gz] && dist <= 4.75 && Math.abs(nearest.curvature) > 0.085) {
-                    // Authentic F1 sand/gravel runoff traps on the outside of sweeping turns!
-                    floor = Blocks.SMOOTH_SANDSTONE.defaultBlockState();
+                    // Authentic F1 sand/gravel runoff traps with anti-mob recessed lighting!
+                    floor = (Math.floorMod(lx, 6) == 0 && Math.floorMod(lz, 6) == 0)
+                            ? Blocks.SEA_LANTERN.defaultBlockState()
+                            : Blocks.SMOOTH_SANDSTONE.defaultBlockState();
                 } else if (lz >= -9 && lz <= -5 && lx >= -7 && lx <= 3) {
-                    // North Infield Pit Lane & Showroom Pavilion pad
-                    floor = pitFloor;
+                    // North Infield Pit Lane & Showroom Pavilion pad (lit flush)
+                    floor = (Math.floorMod(lx, 4) == 0 && lz == -7)
+                            ? Blocks.SEA_LANTERN.defaultBlockState()
+                            : pitFloor;
                 } else if (lz >= 2 && lz <= 6 && lx >= -10 && lx <= 2) {
-                    // Central Stunt Jump Runway pad
-                    floor = stuntFloor;
+                    // Central Stunt Jump Runway pad (lit flush)
+                    floor = (Math.floorMod(lx, 5) == 0 && (lz == 2 || lz == 6))
+                            ? Blocks.SEA_LANTERN.defaultBlockState()
+                            : stuntFloor;
                 } else {
-                    // Striped stadium grass infield & green runoff
-                    floor = ((lx + lz) / 2 & 1) == 0 ? turf : turfLight;
+                    // Striped stadium grass infield with flush anti-mob stadium uplight grid (light >= 6 everywhere!)
+                    if (Math.floorMod(lx, 6) == 0 && Math.floorMod(lz, 6) == 0) {
+                        floor = Blocks.SEA_LANTERN.defaultBlockState();
+                    } else {
+                        floor = ((lx + lz) / 2 & 1) == 0 ? turf : turfLight;
+                    }
                 }
 
                 trackAndTurf.add(new Placement(toWorld(centerGround, lx, 0, lz, facing), floor, false));
@@ -224,29 +238,64 @@ public final class GrandPrixArenaLayout {
         propsAndWalls.add(new Placement(toWorld(centerGround, 1, 1, 4, facing),
                 ModBlocks.TRACK_BOOST_PAD.get().defaultBlockState().setValue(TrackBoostPadBlock.FACING, stuntWest), false));
 
-        // Phase 4C: Organic Curved Outer Stadium Barriers & Safety Catch-Fencing!
+        // Phase 4C: Continuous Trackside F1 Guardrail Borders on BOTH sides of the road (prevents going off track!)
+        // + Organic Curved Outer Stadium Barriers & Safety Catch-Fencing!
         List<int[]> perimeterPositions = new ArrayList<>();
         for (int lx = -HALF_X; lx <= HALF_X; lx++) {
             for (int lz = -HALF_Z; lz <= HALF_Z; lz++) {
                 int gx = lx + HALF_X;
                 int gz = lz + HALF_Z;
-                if (isPerimeterCell(inStadium, gx, gz, width, depth)) {
-                    BlockState barrier = ((Math.abs(lx + lz)) % 3 == 0)
-                            ? Blocks.ORANGE_CONCRETE.defaultBlockState()
-                            : Blocks.WHITE_CONCRETE.defaultBlockState();
+                if (!inStadium[gx][gz]) {
+                    continue;
+                }
+
+                boolean isPerimeter = isPerimeterCell(inStadium, gx, gz, width, depth);
+                if (isPerimeter) {
+                    BlockState barrier;
+                    if (Math.floorMod(lx + lz, 8) == 0) {
+                        barrier = Blocks.SEA_LANTERN.defaultBlockState();
+                    } else {
+                        barrier = ((Math.abs(lx + lz)) % 3 == 0)
+                                ? Blocks.ORANGE_CONCRETE.defaultBlockState()
+                                : Blocks.WHITE_CONCRETE.defaultBlockState();
+                    }
                     propsAndWalls.add(new Placement(toWorld(centerGround, lx, 1, lz, facing), barrier, false));
                     propsAndWalls.add(new Placement(toWorld(centerGround, lx, 2, lz, facing), Blocks.IRON_BARS.defaultBlockState(), false));
                     perimeterPositions.add(new int[]{lx, lz});
+                    continue;
+                }
+
+                // 1-block-tall trackside guardrail hugging BOTH inner and outer edges of the entire curved road!
+                double dist = distGrid[gx][gz];
+                if (dist > 3.35 && dist <= 4.35) {
+                    // Leave a clean 3-block Pit Lane access opening in front of the North Pit Pavilion & keep Race Podium clear
+                    boolean isPitOpening = (inInfield[gx][gz] && lx >= -3 && lx <= -1 && lz >= -13 && lz <= -9);
+                    boolean isPodiumSpot = (lx == 1 && lz == -11);
+                    boolean isStartArchPillar = (lx == -1 && (lz == -18 || lz == -12));
+                    if (!isPitOpening && !isPodiumSpot && !isStartArchPillar) {
+                        BlockState guardrail;
+                        if (Math.floorMod(lx + lz, 8) == 0) {
+                            guardrail = Blocks.SEA_LANTERN.defaultBlockState();
+                        } else {
+                            guardrail = ((lx + lz) & 1) == 0
+                                    ? Blocks.RED_CONCRETE.defaultBlockState()
+                                    : Blocks.WHITE_CONCRETE.defaultBlockState();
+                        }
+                        propsAndWalls.add(new Placement(toWorld(centerGround, lx, 1, lz, facing), guardrail, false));
+                    }
                 }
             }
         }
 
-        // Front Straight Main Grandstand Bleachers overlooking the Start/Finish Line!
+        // Front Straight Main Grandstand Bleachers overlooking the Start/Finish Line (+ night lights!)
         for (int lx = -9; lx <= 7; lx++) {
             propsAndWalls.add(new Placement(toWorld(centerGround, lx, 1, -20, facing),
                     Blocks.QUARTZ_STAIRS.defaultBlockState().setValue(StairBlock.FACING, rotateDir(Direction.NORTH, facing)), false));
             propsAndWalls.add(new Placement(toWorld(centerGround, lx, 2, -21, facing),
                     Blocks.SMOOTH_RED_SANDSTONE_STAIRS.defaultBlockState().setValue(StairBlock.FACING, rotateDir(Direction.NORTH, facing)), false));
+            if (Math.floorMod(lx, 5) == 0) {
+                propsAndWalls.add(new Placement(toWorld(centerGround, lx, 3, -21, facing), Blocks.LANTERN.defaultBlockState(), false));
+            }
         }
 
         // Phase 5A: Towering Checkered Start/Finish Gantry Archway spanning the 5-lane Front Straight (x = -1, z = -18..-12)!
@@ -264,9 +313,9 @@ public final class GrandPrixArenaLayout {
             }
         }
 
-        // Phase 5B: 8 Stadium Floodlight Towers spaced evenly around the curved perimeter!
+        // Phase 5B: 12 Stadium Floodlight Towers spaced evenly around the curved perimeter!
         if (!perimeterPositions.isEmpty()) {
-            int towerCount = 8;
+            int towerCount = 12;
             int step = Math.max(1, perimeterPositions.size() / towerCount);
             for (int t = 0; t < towerCount; t++) {
                 int[] pos = perimeterPositions.get((t * step) % perimeterPositions.size());
