@@ -1,6 +1,7 @@
 package com.rchotwheels.client;
 
 import com.rchotwheels.RcHotWheelsMod;
+import com.rchotwheels.registry.ModBlockEntities;
 import com.rchotwheels.registry.ModEntities;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
@@ -31,6 +32,7 @@ public class RcHotWheelsClient {
     private void registerEntityRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(ModEntities.RC_CAR.get(), RcCarRenderer::new);
         event.registerEntityRenderer(ModEntities.CARDED_DISPLAY.get(), CardedDisplayRenderer::new);
+        event.registerBlockEntityRenderer(ModBlockEntities.RC_GLASS_CASE.get(), RcGlassCaseRenderer::new);
     }
 
     private void registerKeyMappings(RegisterKeyMappingsEvent event) {

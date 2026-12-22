@@ -1,0 +1,62 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "particle": "rchotwheels:block/rc_glass_case_base",
+    "base": "rchotwheels:block/rc_glass_case_base",
+    "glass": "rchotwheels:block/rc_glass_case_glass",
+    "shelf": "rchotwheels:block/rc_glass_case_shelf"
+  },
+  "elements": [
+    {
+      "name": "showroom_base",
+      "from": [1, 0, 1],
+      "to": [15, 2.5, 15],
+      "faces": {
+        "north": { "uv": [1, 12, 15, 16], "texture": "#base" },
+        "south": { "uv": [1, 12, 15, 16], "texture": "#base" },
+        "west":  { "uv": [1, 12, 15, 16], "texture": "#base" },
+        "east":  { "uv": [1, 12, 15, 16], "texture": "#base" },
+        "up":    { "uv": [1, 1, 15, 15], "texture": "#base" },
+        "down":  { "uv": [1, 1, 15, 15], "texture": "#base" }
+      }
+    },
+    {
+      "name": "top_cap",
+      "from": [1, 15, 1],
+      "to": [15, 16, 15],
+      "faces": {
+        "north": { "uv": [1, 0, 15, 2], "texture": "#base" },
+        "south": { "uv": [1, 0, 15, 2], "texture": "#base" },
+        "west":  { "uv": [1, 0, 15, 2], "texture": "#base" },
+        "east":  { "uv": [1, 0, 15, 2], "texture": "#base" },
+        "up":    { "uv": [1, 1, 15, 15], "texture": "#base" },
+        "down":  { "uv": [1, 1, 15, 15], "texture": "#base" }
+      }
+    },
+    {
+      "name": "glass_enclosure",
+      "from": [1.2, 2.5, 1.2],
+      "to": [14.8, 15, 14.8],
+      "faces": {
+        "north": { "uv": [1, 1, 15, 15], "texture": "#glass" },
+        "south": { "uv": [1, 1, 15, 15], "texture": "#glass" },
+        "west":  { "uv": [1, 1, 15, 15], "texture": "#glass" },
+        "east":  { "uv": [1, 1, 15, 15], "texture": "#glass" }
+      }
+    },
+    {
+      "name": "middle_glass_shelf",
+      "from": [1.5, 8.8, 1.5],
+      "to": [14.5, 9.3, 14.5],
+      "faces": {
+        "north": { "uv": [1, 0, 15, 1], "texture": "#shelf" },
+        "south": { "uv": [1, 0, 15, 1], "texture": "#shelf" },
+        "west":  { "uv": [1, 0, 15, 1], "texture": "#shelf" },
+        "east":  { "uv": [1, 0, 15, 1], "texture": "#shelf" },
+        "up":    { "uv": [1, 1, 15, 15], "texture": "#shelf" },
+        "down":  { "uv": [1, 1, 15, 15], "texture": "#shelf" }
+      }
+    }
+  ]
+}

@@ -4,6 +4,7 @@ import com.mojang.logging.LogUtils;
 import com.rchotwheels.event.ModVillagerBehavior;
 import com.rchotwheels.event.ModVillagerTrades;
 import com.rchotwheels.network.ModNetwork;
+import com.rchotwheels.registry.ModBlockEntities;
 import com.rchotwheels.registry.ModBlocks;
 import com.rchotwheels.registry.ModCreativeTabs;
 import com.rchotwheels.registry.ModDataComponents;
@@ -26,6 +27,7 @@ public class RcHotWheelsMod {
     public RcHotWheelsMod(IEventBus modEventBus, ModContainer modContainer) {
         ModDataComponents.DATA_COMPONENTS.register(modEventBus);
         ModBlocks.BLOCKS.register(modEventBus);
+        ModBlockEntities.BLOCK_ENTITY_TYPES.register(modEventBus);
         ModEntities.ENTITY_TYPES.register(modEventBus);
         ModItems.ITEMS.register(modEventBus);
         ModVillagers.POI_TYPES.register(modEventBus);

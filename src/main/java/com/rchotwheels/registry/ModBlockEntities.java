@@ -1,0 +1,21 @@
+package com.rchotwheels.registry;
+
+import com.rchotwheels.RcHotWheelsMod;
+import com.rchotwheels.block.RcGlassCaseBlockEntity;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+public final class ModBlockEntities {
+    public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITY_TYPES =
+            DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, RcHotWheelsMod.MODID);
+
+    @SuppressWarnings("DataFlowIssue")
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<RcGlassCaseBlockEntity>> RC_GLASS_CASE =
+            BLOCK_ENTITY_TYPES.register("rc_glass_case", () ->
+                    BlockEntityType.Builder.of(RcGlassCaseBlockEntity::new, ModBlocks.RC_GLASS_CASE.get()).build(null)
+            );
+
+    private ModBlockEntities() {}
+}
