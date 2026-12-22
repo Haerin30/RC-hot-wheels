@@ -1,6 +1,7 @@
 package com.rchotwheels;
 
 import com.mojang.logging.LogUtils;
+import com.rchotwheels.event.ModVillagerBehavior;
 import com.rchotwheels.event.ModVillagerTrades;
 import com.rchotwheels.network.ModNetwork;
 import com.rchotwheels.registry.ModBlocks;
@@ -9,6 +10,7 @@ import com.rchotwheels.registry.ModDataComponents;
 import com.rchotwheels.registry.ModEntities;
 import com.rchotwheels.registry.ModItems;
 import com.rchotwheels.registry.ModVillagers;
+import com.rchotwheels.world.ModChunkTickets;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -31,7 +33,9 @@ public class RcHotWheelsMod {
         ModCreativeTabs.CREATIVE_MODE_TABS.register(modEventBus);
 
         modEventBus.addListener(ModNetwork::registerPayloads);
+        modEventBus.addListener(ModChunkTickets::registerTicketControllers);
         NeoForge.EVENT_BUS.register(ModVillagerTrades.class);
+        NeoForge.EVENT_BUS.register(ModVillagerBehavior.class);
     }
 
     public static ResourceLocation id(String path) {

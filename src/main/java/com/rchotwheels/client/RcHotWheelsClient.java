@@ -35,6 +35,7 @@ public class RcHotWheelsClient {
 
     private void registerKeyMappings(RegisterKeyMappingsEvent event) {
         event.register(ModKeyMappings.TOGGLE_RC_CAMERA);
+        event.register(ModKeyMappings.RECALL_RC_CAR);
     }
 
     private void registerGuiLayers(RegisterGuiLayersEvent event) {

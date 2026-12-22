@@ -4,10 +4,12 @@ import com.rchotwheels.entity.RcCarEntity;
 import com.rchotwheels.registry.ModDataComponents;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -45,6 +47,10 @@ public class RcControllerItem extends Item {
         UUID linked = getLinkedCarUuid(stack);
         if (linked == null) {
             return null;
+        }
+        if (level instanceof ServerLevel serverLevel) {
+            Entity entity = serverLevel.getEntity(linked);
+            return (entity instanceof RcCarEntity car && !car.isRemoved()) ? car : null;
         }
         AABB searchBox = player.getBoundingBox().inflate(RcCarEntity.MAX_CONTROL_RANGE);
         List<RcCarEntity> cars = level.getEntitiesOfClass(RcCarEntity.class, searchBox,

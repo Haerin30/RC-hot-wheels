@@ -49,8 +49,7 @@ public record RcInputPayload(
                 return;
             }
 
-            double maxRange = RcCarEntity.MAX_CONTROL_RANGE + 8.0;
-            if (car.distanceToSqr(player) > maxRange * maxRange) {
+            if (car.distanceToSqr(player) > RcCarEntity.MAX_CONTROL_RANGE * RcCarEntity.MAX_CONTROL_RANGE) {
                 car.clearDriverInput();
                 return;
             }
@@ -66,7 +65,7 @@ public record RcInputPayload(
             }
 
             if (isHoldingPairedController(player, car.getUUID())) {
-                car.applyDriverInput(payload.throttle(), payload.steer(), payload.drifting(), payload.boosting());
+                car.applyDriverInput(player, payload.throttle(), payload.steer(), payload.drifting(), payload.boosting());
             }
         });
     }

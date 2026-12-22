@@ -1,11 +1,16 @@
 package com.rchotwheels.entity;
 
 import com.rchotwheels.item.RcControllerItem;
+import com.rchotwheels.world.ModChunkTickets;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ChunkTrackingView;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
@@ -17,15 +22,18 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.HashSet;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 public class RcCarEntity extends Entity {
-    public static final double MAX_CONTROL_RANGE = 96.0;
+    public static final double MAX_CONTROL_RANGE = 512.0;
     public static final float MAX_NORMAL_SPEED = 0.72F;
     public static final float MAX_BOOST_SPEED = 1.05F;
     public static final float MAX_REVERSE_SPEED = 0.34F;
@@ -49,13 +57,19 @@ public class RcCarEntity extends Entity {
             SynchedEntityData.defineId(RcCarEntity.class, EntityDataSerializers.OPTIONAL_UUID);
     private static final EntityDataAccessor<String> DATA_VARIANT =
             SynchedEntityData.defineId(RcCarEntity.class, EntityDataSerializers.STRING);
+    private static final EntityDataAccessor<Boolean> DATA_AT_RANGE_LIMIT =
+            SynchedEntityData.defineId(RcCarEntity.class, EntityDataSerializers.BOOLEAN);
 
-    // Server-side driver inputs
+    // Server-side driver inputs & chunk-ticking state
     private float inputThrottle = 0.0F;
     private float inputSteer = 0.0F;
     private boolean inputDrifting = false;
     private boolean inputBoosting = false;
     private int inputTimeoutTicks = 0;
+    private @Nullable UUID activeDriverUuid = null;
+    private int chunkTicketGraceTicks = 0;
+    private final Set<ChunkPos> forcedChunks = new HashSet<>();
+    private @Nullable ChunkPos lastForcedCenter = null;
 
     // Server physics state
     private float forwardSpeed = 0.0F;
@@ -102,6 +116,7 @@ public class RcCarEntity extends Entity {
         builder.define(DATA_DRIFT_CHARGE, 0.0F);
         builder.define(DATA_OWNER_UUID, Optional.empty());
         builder.define(DATA_VARIANT, CarVariant.FLAME_RUNNER.getId());
+        builder.define(DATA_AT_RANGE_LIMIT, false);
     }
 
     public CarVariant getVariant() {
@@ -112,12 +127,22 @@ public class RcCarEntity extends Entity {
         this.entityData.set(DATA_VARIANT, variant.getId());
     }
 
-    public void applyDriverInput(float throttle, float steer, boolean drifting, boolean boosting) {
+    public boolean isAtRangeLimit() {
+        return this.entityData.get(DATA_AT_RANGE_LIMIT);
+    }
+
+    public void applyDriverInput(ServerPlayer driver, float throttle, float steer, boolean drifting, boolean boosting) {
+        this.activeDriverUuid = driver.getUUID();
         this.inputThrottle = Mth.clamp(throttle, -1.0F, 1.0F);
         this.inputSteer = Mth.clamp(steer, -1.0F, 1.0F);
         this.inputDrifting = drifting;
         this.inputBoosting = boosting;
-        this.inputTimeoutTicks = 6;
+        this.inputTimeoutTicks = 8;
+        this.chunkTicketGraceTicks = 60;
+        // Immediately wake up the car's 3x3 chunk bubble to ENTITY_TICKING if parked outside Simulation Distance!
+        if (this.level() instanceof ServerLevel serverLevel) {
+            updateChunkTickets(serverLevel, true);
+        }
     }
 
     public void clearDriverInput() {
@@ -126,6 +151,42 @@ public class RcCarEntity extends Entity {
         this.inputDrifting = false;
         this.inputBoosting = false;
         this.inputTimeoutTicks = 0;
+    }
+
+    public void recallToPlayer(ServerPlayer player) {
+        Vec3 look = player.getLookAngle();
+        double horizLen = Math.hypot(look.x, look.z);
+        double dirX = horizLen > 0.001 ? look.x / horizLen : -Mth.sin(player.getYRot() * Mth.DEG_TO_RAD);
+        double dirZ = horizLen > 0.001 ? look.z / horizLen : Mth.cos(player.getYRot() * Mth.DEG_TO_RAD);
+
+        double tx = player.getX() + dirX * 1.8;
+        double ty = player.getY() + 0.15;
+        double tz = player.getZ() + dirZ * 1.8;
+
+        this.forwardSpeed = 0.0F;
+        this.lateralVelocity = 0.0F;
+        this.driftAngle = 0.0F;
+        this.driftCharge = 0.0F;
+        this.miniTurboTicks = 0;
+        clearDriverInput();
+        this.setDeltaMovement(Vec3.ZERO);
+        this.moveTo(tx, ty, tz, player.getYRot(), 0.0F);
+        this.entityData.set(DATA_AT_RANGE_LIMIT, false);
+
+        if (this.level() instanceof ServerLevel serverLevel) {
+            updateChunkTickets(serverLevel, true);
+            serverLevel.sendParticles(ParticleTypes.PORTAL, tx, ty + 0.25, tz, 18, 0.25, 0.2, 0.25, 0.15);
+            serverLevel.playSound(null, tx, ty, tz,
+                    SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.55F, 1.55F);
+        }
+    }
+
+    @Override
+    public void remove(RemovalReason reason) {
+        if (this.level() instanceof ServerLevel serverLevel) {
+            releaseAllChunkTickets(serverLevel);
+        }
+        super.remove(reason);
     }
 
     @Override
@@ -145,7 +206,7 @@ public class RcCarEntity extends Entity {
 
     @Override
     public boolean shouldRenderAtSqrDistance(double distance) {
-        return distance < 144.0 * 144.0;
+        return distance < MAX_CONTROL_RANGE * MAX_CONTROL_RANGE;
     }
 
     @Override
@@ -366,6 +427,54 @@ public class RcCarEntity extends Entity {
         double vx = forwardX * this.forwardSpeed + rightX * this.lateralVelocity;
         double vz = forwardZ * this.forwardSpeed + rightZ * this.lateralVelocity;
 
+        // Keep a 3x3 ENTITY_TICKING chunk bubble around actively driven/moving cars so
+        // Simulation Distance NEVER freezes the car when driving far from the player!
+        boolean keepChunksLoaded = this.inputTimeoutTicks > 0 || Math.abs(this.forwardSpeed) > 0.02F;
+        if (keepChunksLoaded) {
+            this.chunkTicketGraceTicks = Math.max(this.chunkTicketGraceTicks, 40);
+        } else if (this.chunkTicketGraceTicks > 0) {
+            this.chunkTicketGraceTicks--;
+        }
+
+        boolean atRangeEdge = false;
+        if (this.level() instanceof ServerLevel serverLevel) {
+            updateChunkTickets(serverLevel, this.chunkTicketGraceTicks > 0);
+
+            // Prevent driving past the controlling player's loaded render distance so the car never gets stranded!
+            ServerPlayer driver = resolveActiveDriver(serverLevel);
+            if (driver != null) {
+                double nextX = this.getX() + vx;
+                double nextZ = this.getZ() + vz;
+                double curDistSqr = this.distanceToSqr(driver.getX(), this.getY(), driver.getZ());
+                double nextDistSqr = (nextX - driver.getX()) * (nextX - driver.getX())
+                        + (nextZ - driver.getZ()) * (nextZ - driver.getZ());
+
+                boolean movingFurther = nextDistSqr > curDistSqr;
+                boolean outsideView = !isWithinSafeRenderBounds(driver, nextX, nextZ);
+                if (outsideView) {
+                    atRangeEdge = true;
+                    if (movingFurther) {
+                        // Strip outward radial motion so the player can smoothly turn around & drive back!
+                        double dx = this.getX() - driver.getX();
+                        double dz = this.getZ() - driver.getZ();
+                        double len = Math.hypot(dx, dz);
+                        if (len > 0.001) {
+                            double nx = dx / len;
+                            double nz = dz / len;
+                            double radial = vx * nx + vz * nz;
+                            if (radial > 0.0) {
+                                vx -= nx * radial;
+                                vz -= nz * radial;
+                                this.forwardSpeed *= 0.4F;
+                                this.lateralVelocity *= 0.4F;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        this.entityData.set(DATA_AT_RANGE_LIMIT, atRangeEdge);
+
         double vy = this.getDeltaMovement().y;
         if (inWater) {
             vy = Math.min(vy + 0.04, 0.08);
@@ -421,6 +530,75 @@ public class RcCarEntity extends Entity {
         this.entityData.set(DATA_BOOSTING, activelyBoosting);
         this.entityData.set(DATA_BOOST_ENERGY, this.boostEnergy);
         this.entityData.set(DATA_DRIFT_CHARGE, this.driftCharge);
+    }
+
+    private @Nullable ServerPlayer resolveActiveDriver(ServerLevel serverLevel) {
+        UUID lookup = this.activeDriverUuid != null ? this.activeDriverUuid : getOwnerUuid();
+        if (lookup == null) {
+            return null;
+        }
+        Entity e = serverLevel.getEntity(lookup);
+        return (e instanceof ServerPlayer sp && !sp.isRemoved()) ? sp : null;
+    }
+
+    private boolean isWithinSafeRenderBounds(ServerPlayer driver, double worldX, double worldZ) {
+        ChunkTrackingView view = driver.getChunkTrackingView();
+        int cx = BlockPos.containing(worldX, this.getY(), worldZ).getX() >> 4;
+        int cz = BlockPos.containing(worldX, this.getY(), worldZ).getZ() >> 4;
+        // Require the target chunk (and immediate 1-chunk border toward the edge) to be tracked by the driver's client
+        if (!view.contains(cx, cz)) {
+            return false;
+        }
+        // Keep a small 10-block safety cushion inside the outer chunk border so client terrain is always rendered!
+        int viewChunks = Math.max(2, Math.min(driver.requestedViewDistance(), driver.server.getPlayerList().getViewDistance()));
+        double maxDist = Math.min(MAX_CONTROL_RANGE - 8.0, Math.max(24.0, (viewChunks * 16.0) - 10.0));
+        double dx = worldX - driver.getX();
+        double dz = worldZ - driver.getZ();
+        return (dx * dx + dz * dz) <= (maxDist * maxDist);
+    }
+
+    private void updateChunkTickets(ServerLevel serverLevel, boolean shouldHold) {
+        if (!shouldHold) {
+            releaseAllChunkTickets(serverLevel);
+            return;
+        }
+        ChunkPos center = this.chunkPosition();
+        if (center.equals(this.lastForcedCenter) && !this.forcedChunks.isEmpty()) {
+            return;
+        }
+
+        Set<ChunkPos> desired = new HashSet<>(9);
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                desired.add(new ChunkPos(center.x + dx, center.z + dz));
+            }
+        }
+
+        for (ChunkPos oldPos : this.forcedChunks) {
+            if (!desired.contains(oldPos)) {
+                ModChunkTickets.RC_CAR_TICKET_CONTROLLER.forceChunk(serverLevel, this, oldPos.x, oldPos.z, false, true);
+            }
+        }
+        for (ChunkPos newPos : desired) {
+            if (!this.forcedChunks.contains(newPos)) {
+                ModChunkTickets.RC_CAR_TICKET_CONTROLLER.forceChunk(serverLevel, this, newPos.x, newPos.z, true, true);
+            }
+        }
+
+        this.forcedChunks.clear();
+        this.forcedChunks.addAll(desired);
+        this.lastForcedCenter = center;
+    }
+
+    private void releaseAllChunkTickets(ServerLevel serverLevel) {
+        if (this.forcedChunks.isEmpty()) {
+            return;
+        }
+        for (ChunkPos pos : this.forcedChunks) {
+            ModChunkTickets.RC_CAR_TICKET_CONTROLLER.forceChunk(serverLevel, this, pos.x, pos.z, false, true);
+        }
+        this.forcedChunks.clear();
+        this.lastForcedCenter = null;
     }
 
     private void tickClientInterpolation() {

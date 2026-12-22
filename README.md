@@ -16,7 +16,7 @@ Drive miniature RC Hot Wheels cars around your Minecraft 1.21.1 world with arcad
   - **Display Mint-in-Box**: Right-click any wall to hang on a pegboard or right-click a shelf/table to stand on a mini easel—renders the collector card, a 3D miniature casting inside, and a translucent glossy plastic blister bubble.
   - **Unbox & Drive**: Hold Right-click in the air (or Sneak + Hold Right-click) to rip open the blister pack with a tearing/peeling animation, flying cardboard crumbs, and an elastic collector reveal!
 - **RC Hot Wheels Stall & Villager Dealer**:
-  - Craft and place an **RC Hot Wheels Stall** near an unemployed villager to assign them the **RC Hot Wheels Dealer** profession.
+  - Craft and place an **RC Hot Wheels Stall** near an unemployed villager to assign them the **RC Hot Wheels Dealer** profession (dealers stay close to their stall so they are always easy to find!).
   - Trade **Emeralds** across 5 tiers (Novice → Master) for Carded RC packs (Flame Runner, McLaren, Porsche, Lamborghini, Formula 1, and Bugatti), remote controllers, track/drift supplies, and extra stalls.
 - **Arcade Driving, Drifting & Turbo Boost**:
   - Smooth acceleration, braking, reverse, slab/stair climbing, and jump pitch.
@@ -38,6 +38,7 @@ Drive miniature RC Hot Wheels cars around your Minecraft 1.21.1 world with arcad
 | `Space` | Drift (hold while turning to slide & charge Mini-Turbo) |
 | `Shift` or `Ctrl` | Turbo Boost |
 | `V` or `Right-Click` | Toggle RC Follow Camera |
+| `R` | Recall RC Car back to your feet |
 | `Sneak + Right-Click` / Punch car | Pick up the RC car |
 
 ## Building from Source
@@ -48,7 +49,7 @@ Requires **Java 21** (automatically provisioned via Gradle toolchains if needed)
 ./gradlew build
 ```
 
-The compiled mod JAR will be output to `build/libs/rchotwheels-1.2.1.jar`.
+The compiled mod JAR will be output to `build/libs/rchotwheels-1.2.3.jar`.
 
 To test directly in a dev client:
 
