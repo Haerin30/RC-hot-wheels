@@ -22,12 +22,14 @@ import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.entity.npc.VillagerProfession;
+import net.minecraft.world.item.trading.MerchantOffer;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import org.jetbrains.annotations.Nullable;
 
@@ -51,7 +53,19 @@ public final class ModVillagerBehavior {
     private static final int RANGED_COOLDOWN_TICKS = 26;
     private static final String DEFENSE_CD_KEY = "rchotwheels_defense_cd";
 
+    // Automatic trade restock every 5 to 10 minutes (6,000 - 12,000 ticks)
+    private static final int RESTOCK_MIN_TICKS = 20 * 60 * 5;
+    private static final int RESTOCK_MAX_TICKS = 20 * 60 * 10;
+    private static final String NEXT_RESTOCK_KEY = "rchotwheels_next_restock";
+
     private ModVillagerBehavior() {}
+
+    @SubscribeEvent
+    public static void onVillagerInteract(PlayerInteractEvent.EntityInteract event) {
+        if (!event.getLevel().isClientSide && event.getTarget() instanceof Villager villager) {
+            ModVillagerTrades.ensureAllTradesUnlocked(villager);
+        }
+    }
 
     @SubscribeEvent
     public static void onLivingIncomingDamage(LivingIncomingDamageEvent event) {
@@ -104,10 +118,15 @@ public final class ModVillagerBehavior {
             }
         }
 
-        // Job-site tethering (checked once per second for Dealers & Organizers)
+        // Job-site tethering, instant Master trade unlock & 5-10 min auto-restock (checked once per second)
         if (villager.tickCount % 20 != 0 || isArenaPlayer) {
             return;
         }
+
+        // Ensure all RC Dealer & Race Organizer trades are immediately unlocked at Master Level 5!
+        ModVillagerTrades.ensureAllTradesUnlocked(villager);
+        tickAutoRestock(serverLevel, villager);
+
         if (villager.getTags().contains(ArenaSiteBlockEntity.BUILDING_TAG)) {
             return;
         }
@@ -150,6 +169,38 @@ public final class ModVillagerBehavior {
             villager.getBrain().setMemory(MemoryModuleType.WALK_TARGET, new WalkTarget(standPos, 0.65F, 1));
             villager.getNavigation().moveTo(standPos.getX() + 0.5, standPos.getY(), standPos.getZ() + 0.5, 0.65);
         }
+    }
+
+    private static void tickAutoRestock(ServerLevel level, Villager villager) {
+        long now = level.getGameTime();
+        long nextRestock = villager.getPersistentData().getLong(NEXT_RESTOCK_KEY);
+        if (nextRestock <= 0L) {
+            long delay = RESTOCK_MIN_TICKS + level.random.nextInt(RESTOCK_MAX_TICKS - RESTOCK_MIN_TICKS + 1);
+            villager.getPersistentData().putLong(NEXT_RESTOCK_KEY, now + delay);
+            return;
+        }
+        if (now < nextRestock) {
+            return;
+        }
+
+        boolean restockedAny = false;
+        for (MerchantOffer offer : villager.getOffers()) {
+            if (offer.getUses() > 0) {
+                offer.resetUses();
+                restockedAny = true;
+            }
+        }
+
+        if (restockedAny) {
+            level.playSound(null, villager.blockPosition(), SoundEvents.VILLAGER_WORK_TOOLSMITH,
+                    SoundSource.NEUTRAL, 0.85F, 1.1F);
+            level.sendParticles(ParticleTypes.HAPPY_VILLAGER,
+                    villager.getX(), villager.getY() + 1.4, villager.getZ(),
+                    8, 0.35, 0.35, 0.35, 0.04);
+        }
+
+        long nextDelay = RESTOCK_MIN_TICKS + level.random.nextInt(RESTOCK_MAX_TICKS - RESTOCK_MIN_TICKS + 1);
+        villager.getPersistentData().putLong(NEXT_RESTOCK_KEY, now + nextDelay);
     }
 
     private static boolean isRcStaff(Villager villager) {

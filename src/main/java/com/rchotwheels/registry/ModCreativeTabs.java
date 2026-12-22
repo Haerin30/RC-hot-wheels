@@ -30,6 +30,7 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.BRONZE_TROPHY.get());
                         output.accept(ModItems.GOLD_TROPHY.get());
                         output.accept(ModItems.DIAMOND_TROPHY.get());
+                        output.accept(ModItems.MYSTERY_CARD_PACK.get());
                         for (CarVariant variant : CarVariant.values()) {
                             output.accept(ModItems.getCardedItem(variant));
                         }

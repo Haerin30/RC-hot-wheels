@@ -4,6 +4,7 @@ import com.rchotwheels.RcHotWheelsMod;
 import com.rchotwheels.entity.CarVariant;
 import com.rchotwheels.item.ArenaBlueprintItem;
 import com.rchotwheels.item.CardedCarItem;
+import com.rchotwheels.item.MysteryCardItem;
 import com.rchotwheels.item.RcCarItem;
 import com.rchotwheels.item.RcControllerItem;
 import com.rchotwheels.item.TrophyBlockItem;
@@ -40,6 +41,9 @@ public final class ModItems {
 
     public static final DeferredItem<RcControllerItem> RC_CONTROLLER =
             ITEMS.register("rc_controller", () -> new RcControllerItem(new Item.Properties().stacksTo(1)));
+
+    public static final DeferredItem<MysteryCardItem> MYSTERY_CARD_PACK =
+            ITEMS.register("mystery_card_pack", () -> new MysteryCardItem(new Item.Properties().stacksTo(16)));
 
     public static final DeferredItem<BlockItem> RC_STALL =
             ITEMS.registerSimpleBlockItem("rc_stall", ModBlocks.RC_STALL);

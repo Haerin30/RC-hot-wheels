@@ -14,6 +14,7 @@ Drive miniature RC Hot Wheels cars around your Minecraft 1.21.1 world with arcad
 - **Mint-in-Box Carded Blister Packs**:
   - Cars traded from the **RC Hot Wheels Dealer** come **carded in real-life blister packs**!
   - **Display Mint-in-Box**: Right-click any wall to hang on a pegboard or right-click a shelf/table to stand on a mini easel—renders the collector card, a 3D miniature casting inside, and a translucent glossy plastic blister bubble.
+  - **Mystery RC Card Pack**: Sealed holographic blister pack traded for 10 Emeralds! Hold Right-click to rip it open and pull a random Mint-in-Box Carded RC Car weighted by performance (**Common Flame Runner 36%** • **Rare Porsche 22% / McLaren 18%** • **Epic Lamborghini 12% / Formula 1 8%** • **Legendary Bugatti Chiron 4%**)!
   - **Unbox & Drive**: Hold Right-click in the air (or Sneak + Hold Right-click) to rip open the blister pack with a tearing/peeling animation, flying cardboard crumbs, and an elastic collector reveal!
 - **RC Race Organizer Villager, Race Setup Popup & Multiplayer Lobby**:
   - Craft a **Race Control Podium** (or use the one built automatically inside every Grand Prix & 101×101 Mega Circuit stadium!) to assign an **RC Race Organizer** villager.
@@ -39,7 +40,7 @@ Drive miniature RC Hot Wheels cars around your Minecraft 1.21.1 world with arcad
   - Right-click with an empty hand to take cars back out.
 - **RC Hot Wheels Stall & Villager Dealer**:
   - Craft and place an **RC Hot Wheels Stall** near an unemployed villager to assign them the **RC Hot Wheels Dealer** profession (dealers stay close to their stall so they are always easy to find, and both Dealers and Race Organizers actively defend themselves against attacking zombies!).
-  - Trade **Emeralds** across 5 tiers (Novice → Master) for Carded RC packs (Flame Runner, McLaren, Porsche, Lamborghini, Formula 1, and Bugatti), remote controllers, track/drift supplies, and extra stalls.
+  - **All Trades Unlocked (Master Level 5) & Auto-Restock**: Both the **RC Hot Wheels Dealer** and **RC Race Organizer** automatically unlock their full Master-tier catalog right away (Mystery RC Card Pack, all 6 Carded RC cars, controllers, glass display cases, tracks, arenas, and stalls) and **automatically restock every 5–10 minutes** day or night!
 - **Arcade Driving, Drifting, Turbo Boost & Realistic RC Audio**:
   - Smooth acceleration, braking, reverse, slab/stair climbing, and jump pitch.
   - Hold `Space` while turning at speed to drift, build boost energy, and charge a **Mini-Turbo** burst (orange → blue sparks).
@@ -77,7 +78,7 @@ Requires **Java 21** (automatically provisioned via Gradle toolchains if needed)
 ./gradlew build
 ```
 
-The compiled mod JAR will be output to `build/libs/rchotwheels-1.17.0.jar`.
+The compiled mod JAR will be output to `build/libs/rchotwheels-1.18.0.jar`.
 
 To test directly in a dev client:
 
