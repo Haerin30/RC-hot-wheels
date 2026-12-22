@@ -13,5 +13,10 @@ public final class ModNetwork {
                 RcInputPayload.STREAM_CODEC,
                 RcInputPayload::handleServer
         );
+        registrar.playToClient(
+                CardUnboxPayload.TYPE,
+                CardUnboxPayload.STREAM_CODEC,
+                CardUnboxPayload::handleClient
+        );
     }
 }

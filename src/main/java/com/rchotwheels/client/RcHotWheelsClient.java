@@ -19,14 +19,18 @@ public class RcHotWheelsClient {
         modEventBus.addListener(this::registerGuiLayers);
 
         NeoForge.EVENT_BUS.register(RcClientController.class);
+        NeoForge.EVENT_BUS.register(CardUnboxAnimation.class);
     }
 
     private void registerLayerDefinitions(EntityRenderersEvent.RegisterLayerDefinitions event) {
         event.registerLayerDefinition(RcCarModel.LAYER_LOCATION, RcCarModel::createBodyLayer);
+        event.registerLayerDefinition(CardedDisplayModel.CARD_LAYER, CardedDisplayModel::createCardLayer);
+        event.registerLayerDefinition(CardedDisplayModel.BLISTER_LAYER, CardedDisplayModel::createBlisterLayer);
     }
 
     private void registerEntityRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(ModEntities.RC_CAR.get(), RcCarRenderer::new);
+        event.registerEntityRenderer(ModEntities.CARDED_DISPLAY.get(), CardedDisplayRenderer::new);
     }
 
     private void registerKeyMappings(RegisterKeyMappingsEvent event) {

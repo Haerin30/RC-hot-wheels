@@ -15,6 +15,8 @@ public final class RcHudOverlay {
         if (mc.player == null || mc.options.hideGui) {
             return;
         }
+        CardUnboxAnimation.renderHud(gui);
+
         RcCarEntity car = RcClientController.getActiveCar();
         if (car == null || car.isRemoved()) {
             return;
@@ -29,9 +31,10 @@ public final class RcHudOverlay {
         int x = (screenW - panelW) / 2;
         int y = screenH - 78;
 
-        // Semi-transparent dark racing panel with Hot Wheels orange accent top border
+        // Semi-transparent dark racing panel with variant-colored top accent border
+        int accentBorder = 0xFF000000 | car.getVariant().getPrimaryColor();
         gui.fill(x, y, x + panelW, y + panelH, 0xB8101218);
-        gui.fill(x, y, x + panelW, y + 2, 0xFFFF6A00);
+        gui.fill(x, y, x + panelW, y + 2, accentBorder);
         gui.fill(x, y + panelH - 1, x + panelW, y + panelH, 0x66FFFFFF);
 
         // Speedometer readout

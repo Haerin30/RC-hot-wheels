@@ -1,5 +1,6 @@
 package com.rchotwheels.event;
 
+import com.rchotwheels.entity.CarVariant;
 import com.rchotwheels.registry.ModItems;
 import com.rchotwheels.registry.ModVillagers;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
@@ -24,10 +25,10 @@ public final class ModVillagerTrades {
 
         Int2ObjectMap<List<VillagerTrades.ItemListing>> trades = event.getTrades();
 
-        // Level 1 (Novice): Buy your first RC Hot Wheels car & controller with emeralds, or sell redstone
+        // Level 1 (Novice): Guaranteed Carded Flame Runner + Remote Controller!
         trades.get(1).add((trader, rand) -> new MerchantOffer(
                 new ItemCost(Items.EMERALD, 8),
-                new ItemStack(ModItems.RC_HOTWHEELS_CAR.get(), 1),
+                new ItemStack(ModItems.getCardedItem(CarVariant.FLAME_RUNNER), 1),
                 6,
                 5,
                 0.05F
@@ -39,42 +40,35 @@ public final class ModVillagerTrades {
                 5,
                 0.05F
         ));
-        trades.get(1).add((trader, rand) -> new MerchantOffer(
-                new ItemCost(Items.REDSTONE, 12),
-                new ItemStack(Items.EMERALD, 1),
-                12,
-                2,
+
+        // Level 2 (Apprentice): Carded McLaren P1 & Porsche 911 GT3 + part buyback
+        trades.get(2).add((trader, rand) -> new MerchantOffer(
+                new ItemCost(Items.EMERALD, 12),
+                new ItemStack(ModItems.getCardedItem(CarVariant.MCLAREN), 1),
+                5,
+                10,
                 0.05F
         ));
-
-        // Level 2 (Apprentice): Sell iron/copper parts for emeralds & grab stunt supplies
+        trades.get(2).add((trader, rand) -> new MerchantOffer(
+                new ItemCost(Items.EMERALD, 12),
+                new ItemStack(ModItems.getCardedItem(CarVariant.PORSCHE_GT), 1),
+                5,
+                10,
+                0.05F
+        ));
         trades.get(2).add((trader, rand) -> new MerchantOffer(
                 new ItemCost(Items.IRON_INGOT, 4),
                 new ItemStack(Items.EMERALD, 1),
                 12,
-                10,
-                0.05F
-        ));
-        trades.get(2).add((trader, rand) -> new MerchantOffer(
-                new ItemCost(Items.COPPER_INGOT, 6),
-                new ItemStack(Items.EMERALD, 1),
-                12,
-                10,
-                0.05F
-        ));
-        trades.get(2).add((trader, rand) -> new MerchantOffer(
-                new ItemCost(Items.EMERALD, 3),
-                new ItemStack(Items.SLIME_BLOCK, 4),
                 8,
-                10,
                 0.05F
         ));
 
-        // Level 3 (Journeyman): Discounted controller & Hot Wheels orange track blocks
+        // Level 3 (Journeyman): Carded Lamborghini Aventador + Hot Wheels orange track blocks + redstone buyback
         trades.get(3).add((trader, rand) -> new MerchantOffer(
-                new ItemCost(Items.EMERALD, 4),
-                new ItemStack(ModItems.RC_CONTROLLER.get(), 1),
-                8,
+                new ItemCost(Items.EMERALD, 16),
+                new ItemStack(ModItems.getCardedItem(CarVariant.LAMBORGHINI), 1),
+                4,
                 15,
                 0.05F
         ));
@@ -86,18 +80,18 @@ public final class ModVillagerTrades {
                 0.05F
         ));
         trades.get(3).add((trader, rand) -> new MerchantOffer(
-                new ItemCost(Items.COAL, 12),
+                new ItemCost(Items.REDSTONE, 12),
                 new ItemStack(Items.EMERALD, 1),
-                16,
+                14,
                 10,
                 0.05F
         ));
 
-        // Level 4 (Expert): Bulk RC cars & packed ice drift-arena blocks
+        // Level 4 (Expert): Guaranteed Carded Formula 1 RC + Packed Ice drift arena tiles!
         trades.get(4).add((trader, rand) -> new MerchantOffer(
-                new ItemCost(Items.EMERALD, 6),
-                new ItemStack(ModItems.RC_HOTWHEELS_CAR.get(), 1),
-                10,
+                new ItemCost(Items.EMERALD, 18),
+                new ItemStack(ModItems.getCardedItem(CarVariant.F1_RACER), 1),
+                4,
                 20,
                 0.05F
         ));
@@ -109,18 +103,11 @@ public final class ModVillagerTrades {
                 0.05F
         ));
 
-        // Level 5 (Master): Best collector prices on cars, controllers, and extra RC stalls
+        // Level 5 (Master): Guaranteed Legendary Carded Bugatti Chiron RC + RC Stall!
         trades.get(5).add((trader, rand) -> new MerchantOffer(
-                new ItemCost(Items.EMERALD, 5),
-                new ItemStack(ModItems.RC_HOTWHEELS_CAR.get(), 1),
-                16,
-                30,
-                0.05F
-        ));
-        trades.get(5).add((trader, rand) -> new MerchantOffer(
-                new ItemCost(Items.EMERALD, 3),
-                new ItemStack(ModItems.RC_CONTROLLER.get(), 1),
-                16,
+                new ItemCost(Items.EMERALD, 24),
+                new ItemStack(ModItems.getCardedItem(CarVariant.BUGATTI), 1),
+                3,
                 30,
                 0.05F
         ));
@@ -128,7 +115,7 @@ public final class ModVillagerTrades {
                 new ItemCost(Items.EMERALD, 6),
                 new ItemStack(ModItems.RC_STALL.get(), 1),
                 6,
-                30,
+                25,
                 0.05F
         ));
     }

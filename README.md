@@ -4,7 +4,20 @@ Drive miniature RC Hot Wheels cars around your Minecraft 1.21.1 world with arcad
 
 ## Features
 
-- **RC Hot Wheels Car Entity**: Custom low-poly 3D model with spinning tires, steering front wheels, rear racing spoiler, dual chrome exhausts, and a flexible whip RC antenna that sways with acceleration and drifting.
+- **6 Collectible RC Hot Wheels Castings**:
+  - **RC Flame Runner** *(Common)* — Classic flame-red muscle coupe with supercharger scoop.
+  - **RC McLaren P1** *(Rare)* — Papaya orange hypercar with teardrop canopy and active rear wing.
+  - **RC Porsche 911 GT3** *(Rare)* — Electric cobalt fastback with tall swan-neck racing wing.
+  - **RC Lamborghini Aventador** *(Epic)* — Acid-lime razor wedge with wide intakes and GT wing.
+  - **RC Formula 1 Racer** *(Epic)* — Open-wheel F1 fuselage with front aero wing, cockpit halo, and tall rear wing.
+  - **RC Bugatti Chiron** *(Legendary)* — Two-tone royal blue & carbon hypercar with ultimate turbo speed and blue flames.
+- **Mint-in-Box Carded Blister Packs**:
+  - Cars traded from the **RC Hot Wheels Dealer** come **carded in real-life blister packs**!
+  - **Display Mint-in-Box**: Right-click any wall to hang on a pegboard or right-click a shelf/table to stand on a mini easel—renders the collector card, a 3D miniature casting inside, and a translucent glossy plastic blister bubble.
+  - **Unbox & Drive**: Hold Right-click in the air (or Sneak + Hold Right-click) to rip open the blister pack with a tearing/peeling animation, flying cardboard crumbs, and an elastic collector reveal!
+- **RC Hot Wheels Stall & Villager Dealer**:
+  - Craft and place an **RC Hot Wheels Stall** near an unemployed villager to assign them the **RC Hot Wheels Dealer** profession.
+  - Trade **Emeralds** across 5 tiers (Novice → Master) for Carded RC packs (Flame Runner, McLaren, Porsche, Lamborghini, Formula 1, and Bugatti), remote controllers, track/drift supplies, and extra stalls.
 - **Arcade Driving, Drifting & Turbo Boost**:
   - Smooth acceleration, braking, reverse, slab/stair climbing, and jump pitch.
   - Hold `Space` while turning at speed to drift, build boost energy, and charge a **Mini-Turbo** burst (orange → blue sparks).
@@ -15,9 +28,6 @@ Drive miniature RC Hot Wheels cars around your Minecraft 1.21.1 world with arcad
 - **Toggleable RC Follow Camera & Racing HUD**:
   - Press `V` or **Right-Click** in the air with the paired controller to toggle the smooth chase camera.
   - Live HUD displays speed (`KM/H`), turbo boost gauge, drift charge meter, distance, and active camera mode.
-- **RC Hot Wheels Stall & Villager Dealer**:
-  - Craft and place an **RC Hot Wheels Stall** near an unemployed villager to assign them the **RC Hot Wheels Dealer** profession.
-  - Trade **Emeralds** across 5 villager tiers (Novice → Master) for RC Hot Wheels cars, remote controllers, orange track concrete, packed ice drift tiles, slime stunt blocks, and spare stalls, or sell redstone/iron/copper/coal for emeralds.
 
 ## Controls (While Holding a Paired RC Controller)
 
@@ -38,7 +48,7 @@ Requires **Java 21** (automatically provisioned via Gradle toolchains if needed)
 ./gradlew build
 ```
 
-The compiled mod JAR will be output to `build/libs/rchotwheels-1.1.0.jar`.
+The compiled mod JAR will be output to `build/libs/rchotwheels-1.2.1.jar`.
 
 To test directly in a dev client:
 
