@@ -2,6 +2,7 @@ package com.rchotwheels.block;
 
 import com.rchotwheels.registry.ModBlockEntities;
 import com.rchotwheels.registry.ModVillagers;
+import com.rchotwheels.world.ArenaType;
 import com.rchotwheels.world.GrandPrixArenaLayout;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -40,6 +41,7 @@ import java.util.UUID;
 public class ArenaSiteBlockEntity extends BlockEntity {
     public static final String BUILDING_TAG = "rchotwheels_building_arena";
 
+    private ArenaType arenaType = ArenaType.GRAND_PRIX;
     private @Nullable List<GrandPrixArenaLayout.Placement> plan = null;
     private int currentIndex = 0;
     private @Nullable UUID builderVillagerUuid = null;
@@ -51,7 +53,8 @@ public class ArenaSiteBlockEntity extends BlockEntity {
         super(ModBlockEntities.ARENA_SITE.get(), pos, state);
     }
 
-    public void initializeSite(ServerLevel level, @Nullable ServerPlayer owner) {
+    public void initializeSite(ServerLevel level, @Nullable ServerPlayer owner, ArenaType type) {
+        this.arenaType = type;
         if (owner != null) {
             this.ownerPlayerUuid = owner.getUUID();
         }
@@ -65,8 +68,7 @@ public class ArenaSiteBlockEntity extends BlockEntity {
             Direction facing = getBlockState().hasProperty(ArenaSiteBlock.FACING)
                     ? getBlockState().getValue(ArenaSiteBlock.FACING)
                     : Direction.NORTH;
-            // Stake sits at y = centerGround + 1, so the stadium ground plane is worldPosition.below()!
-            this.plan = GrandPrixArenaLayout.generate(this.worldPosition.below(), facing);
+            this.plan = this.arenaType.generate(this.worldPosition.below(), facing);
         }
     }
 
@@ -121,21 +123,26 @@ public class ArenaSiteBlockEntity extends BlockEntity {
             builder = resolveBuilder(level);
         }
 
-        // Dynamic placement rate for the 55x47 curved mega stadium (~18-20 seconds total, smooth & lag-free!)
-        int budget = (this.currentIndex < this.plan.size() && this.plan.get(this.currentIndex).isClearing()) ? 140 : 34;
+        int budget = (this.currentIndex < this.plan.size() && this.plan.get(this.currentIndex).isClearing())
+                ? this.arenaType.getClearPerTick()
+                : this.arenaType.getBuildPerTick();
         int placedThisTick = 0;
+        int scannedThisTick = 0;
         BlockPos lastPlacedPos = null;
         BlockState lastPlacedState = null;
 
-        while (this.currentIndex < this.plan.size() && placedThisTick < budget) {
+        while (this.currentIndex < this.plan.size() && placedThisTick < budget && scannedThisTick < 1400) {
             GrandPrixArenaLayout.Placement step = this.plan.get(this.currentIndex);
             this.currentIndex++;
+            scannedThisTick++;
 
             BlockPos target = step.worldPos();
+            if (!level.isLoaded(target)) {
+                continue;
+            }
             BlockState existing = level.getBlockState(target);
             BlockState desired = step.state();
 
-            // Never break indestructible blocks (like Bedrock)
             if (existing.getDestroySpeed(level, target) < 0.0F) {
                 continue;
             }
@@ -203,17 +210,23 @@ public class ArenaSiteBlockEntity extends BlockEntity {
                 ? getBlockState().getValue(ArenaSiteBlock.FACING)
                 : Direction.NORTH;
 
-        // Guide the builder villager neatly to the North Infield Pit Lane behind the newly built RC Stall!
+        // Guide the builder villager neatly to the Pit Lane behind the newly built RC Stall!
         Villager builder = resolveBuilder(level);
         if (builder != null) {
             builder.removeTag(BUILDING_TAG);
-            BlockPos pitSpot = GrandPrixArenaLayout.toWorld(this.worldPosition.below(), -2, 1, -8, facing);
+            BlockPos pitSpot = GrandPrixArenaLayout.toWorld(
+                    this.worldPosition.below(),
+                    this.arenaType.getPitLocalX(), 1, this.arenaType.getPitLocalZ(),
+                    facing);
             builder.teleportTo(pitSpot.getX() + 0.5, pitSpot.getY(), pitSpot.getZ() + 0.5);
             builder.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
         }
 
         // Celebration fanfare & sparkles at the Start/Finish Archway!
-        BlockPos archPos = GrandPrixArenaLayout.toWorld(this.worldPosition.below(), -1, 5, -15, facing);
+        BlockPos archPos = GrandPrixArenaLayout.toWorld(
+                this.worldPosition.below(),
+                this.arenaType.getArchLocalX(), 6, this.arenaType.getArchLocalZ(),
+                facing);
         level.playSound(null, archPos, SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 0.9F, 1.05F);
         level.sendParticles(ParticleTypes.FIREWORK, archPos.getX() + 0.5, archPos.getY() + 1.0, archPos.getZ() + 0.5,
                 28, 2.0, 1.0, 2.0, 0.12);
@@ -256,6 +269,7 @@ public class ArenaSiteBlockEntity extends BlockEntity {
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
+        tag.putString("ArenaType", this.arenaType.getId());
         tag.putInt("CurrentIndex", this.currentIndex);
         tag.putInt("LastDecile", this.lastReportedDecile);
         if (this.builderVillagerUuid != null) {
@@ -269,6 +283,7 @@ public class ArenaSiteBlockEntity extends BlockEntity {
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
+        this.arenaType = ArenaType.byId(tag.getString("ArenaType"));
         this.currentIndex = tag.getInt("CurrentIndex");
         this.lastReportedDecile = tag.getInt("LastDecile");
         this.builderVillagerUuid = tag.hasUUID("BuilderUuid") ? tag.getUUID("BuilderUuid") : null;

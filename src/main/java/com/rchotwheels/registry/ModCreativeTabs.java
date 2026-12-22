@@ -25,6 +25,7 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.TRACK_RAMP.get());
                         output.accept(ModItems.ASPHALT_ROAD.get());
                         output.accept(ModItems.ARENA_BLUEPRINT.get());
+                        output.accept(ModItems.MEGA_ARENA_BLUEPRINT.get());
                         for (CarVariant variant : CarVariant.values()) {
                             output.accept(ModItems.getCardedItem(variant));
                         }
