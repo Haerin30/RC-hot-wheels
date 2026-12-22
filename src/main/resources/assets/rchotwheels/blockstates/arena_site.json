@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": { "model": "rchotwheels:block/arena_site" },
+    "facing=east":  { "model": "rchotwheels:block/arena_site", "y": 90 },
+    "facing=south": { "model": "rchotwheels:block/arena_site", "y": 180 },
+    "facing=west":  { "model": "rchotwheels:block/arena_site", "y": 270 }
+  }
+}

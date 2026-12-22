@@ -1,6 +1,7 @@
 package com.rchotwheels.registry;
 
 import com.rchotwheels.RcHotWheelsMod;
+import com.rchotwheels.block.ArenaSiteBlock;
 import com.rchotwheels.block.AsphaltRoadBlock;
 import com.rchotwheels.block.HotWheelsTrackBlock;
 import com.rchotwheels.block.RcGlassCaseBlock;
@@ -69,6 +70,16 @@ public final class ModBlocks {
                     .mapColor(MapColor.COLOR_GRAY)
                     .strength(2.0F)
                     .sound(SoundType.STONE))
+    );
+
+    public static final DeferredBlock<ArenaSiteBlock> ARENA_SITE = BLOCKS.register(
+            "arena_site",
+            () -> new ArenaSiteBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_ORANGE)
+                    .strength(1.0F)
+                    .sound(SoundType.WOOD)
+                    .lightLevel(state -> 10)
+                    .noOcclusion())
     );
 
     private ModBlocks() {}

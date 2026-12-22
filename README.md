@@ -15,6 +15,9 @@ Drive miniature RC Hot Wheels cars around your Minecraft 1.21.1 world with arcad
   - Cars traded from the **RC Hot Wheels Dealer** come **carded in real-life blister packs**!
   - **Display Mint-in-Box**: Right-click any wall to hang on a pegboard or right-click a shelf/table to stand on a mini easel—renders the collector card, a 3D miniature casting inside, and a translucent glossy plastic blister bubble.
   - **Unbox & Drive**: Hold Right-click in the air (or Sneak + Hold Right-click) to rip open the blister pack with a tearing/peeling animation, flying cardboard crumbs, and an elastic collector reveal!
+- **Live Villager Grand Prix Stadium Builder (`Grand Prix Arena Blueprint`)**:
+  - Buy a **Grand Prix Arena Blueprint** from the **RC Hot Wheels Dealer** (or craft one) and right-click open ground to place a construction stake.
+  - A nearby villager (or newly arrived RC Dealer builder) actively walks around the site constructing a full **27×27 Grand Prix Stadium** block-by-block in real time—complete with a 3-lane Racing Asphalt circuit, Hot Wheels Orange Track & Turbo Boosters, infield Stunt Jump Ramps, checkered Start/Finish gantry arch, 4 corner floodlights, spectator bleachers, and a Pit Lane showroom with a built-in RC Stall & Glass Display Cases!
 - **Hot Wheels Race Track & Asphalt Road System**:
   - **Hot Wheels Orange Track**: Low-profile orange track with raised side guide rails that gives RC cars a **+16% speed boost**.
   - **Hot Wheels Turbo Booster**: Glowing motorized boost pad that launches RC cars forward, refills +30 boost energy, and triggers a free speed surge.
@@ -58,7 +61,7 @@ Requires **Java 21** (automatically provisioned via Gradle toolchains if needed)
 ./gradlew build
 ```
 
-The compiled mod JAR will be output to `build/libs/rchotwheels-1.4.0.jar`.
+The compiled mod JAR will be output to `build/libs/rchotwheels-1.5.0.jar`.
 
 To test directly in a dev client:
 
