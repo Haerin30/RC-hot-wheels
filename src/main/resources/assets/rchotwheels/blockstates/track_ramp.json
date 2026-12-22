@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": { "model": "rchotwheels:block/track_ramp" },
+    "facing=east":  { "model": "rchotwheels:block/track_ramp", "y": 90 },
+    "facing=south": { "model": "rchotwheels:block/track_ramp", "y": 180 },
+    "facing=west":  { "model": "rchotwheels:block/track_ramp", "y": 270 }
+  }
+}

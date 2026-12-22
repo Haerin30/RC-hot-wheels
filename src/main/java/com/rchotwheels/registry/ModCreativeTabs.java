@@ -20,6 +20,10 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.RC_CONTROLLER.get());
                         output.accept(ModItems.RC_STALL.get());
                         output.accept(ModItems.RC_GLASS_CASE.get());
+                        output.accept(ModItems.HOTWHEELS_TRACK.get());
+                        output.accept(ModItems.TRACK_BOOST_PAD.get());
+                        output.accept(ModItems.TRACK_RAMP.get());
+                        output.accept(ModItems.ASPHALT_ROAD.get());
                         for (CarVariant variant : CarVariant.values()) {
                             output.accept(ModItems.getCardedItem(variant));
                         }

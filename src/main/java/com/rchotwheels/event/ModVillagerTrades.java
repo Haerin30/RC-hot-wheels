@@ -74,14 +74,21 @@ public final class ModVillagerTrades {
         ));
         trades.get(3).add((trader, rand) -> new MerchantOffer(
                 new ItemCost(Items.EMERALD, 3),
-                new ItemStack(Items.ORANGE_CONCRETE, 16),
+                new ItemStack(ModItems.HOTWHEELS_TRACK.get(), 16),
                 12,
-                12,
+                10,
                 0.05F
         ));
         trades.get(3).add((trader, rand) -> new MerchantOffer(
                 new ItemCost(Items.EMERALD, 4),
                 new ItemStack(ModItems.RC_GLASS_CASE.get(), 2),
+                12,
+                10,
+                0.05F
+        ));
+        trades.get(3).add((trader, rand) -> new MerchantOffer(
+                new ItemCost(Items.EMERALD, 3),
+                new ItemStack(ModItems.ASPHALT_ROAD.get(), 16),
                 12,
                 10,
                 0.05F
@@ -100,6 +107,20 @@ public final class ModVillagerTrades {
                 new ItemStack(ModItems.getCardedItem(CarVariant.F1_RACER), 1),
                 4,
                 20,
+                0.05F
+        ));
+        trades.get(4).add((trader, rand) -> new MerchantOffer(
+                new ItemCost(Items.EMERALD, 4),
+                new ItemStack(ModItems.TRACK_BOOST_PAD.get(), 2),
+                10,
+                15,
+                0.05F
+        ));
+        trades.get(4).add((trader, rand) -> new MerchantOffer(
+                new ItemCost(Items.EMERALD, 4),
+                new ItemStack(ModItems.TRACK_RAMP.get(), 2),
+                10,
+                15,
                 0.05F
         ));
         trades.get(4).add((trader, rand) -> new MerchantOffer(

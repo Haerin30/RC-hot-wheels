@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "  T",
+    " TI",
+    "TII"
+  ],
+  "key": {
+    "T": { "item": "rchotwheels:hotwheels_track" },
+    "I": { "item": "minecraft:iron_ingot" }
+  },
+  "result": {
+    "id": "rchotwheels:track_ramp",
+    "count": 2
+  }
+}

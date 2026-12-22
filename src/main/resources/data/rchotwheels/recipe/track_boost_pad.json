@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "GRG",
+    "TTT"
+  ],
+  "key": {
+    "G": { "item": "minecraft:gold_ingot" },
+    "R": { "item": "minecraft:redstone" },
+    "T": { "item": "rchotwheels:hotwheels_track" }
+  },
+  "result": {
+    "id": "rchotwheels:track_boost_pad",
+    "count": 2
+  }
+}

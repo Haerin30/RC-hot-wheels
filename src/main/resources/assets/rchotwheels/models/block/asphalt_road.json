@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "rchotwheels:block/asphalt_road_top",
+    "up": "rchotwheels:block/asphalt_road_top",
+    "down": "rchotwheels:block/asphalt_road_side",
+    "north": "rchotwheels:block/asphalt_road_side",
+    "south": "rchotwheels:block/asphalt_road_side",
+    "west": "rchotwheels:block/asphalt_road_side",
+    "east": "rchotwheels:block/asphalt_road_side"
+  }
+}

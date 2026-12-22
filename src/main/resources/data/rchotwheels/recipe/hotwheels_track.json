@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "IDI",
+    "SSS"
+  ],
+  "key": {
+    "I": { "item": "minecraft:iron_ingot" },
+    "D": { "item": "minecraft:orange_dye" },
+    "S": { "item": "minecraft:stone_slab" }
+  },
+  "result": {
+    "id": "rchotwheels:hotwheels_track",
+    "count": 8
+  }
+}

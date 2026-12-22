@@ -1,8 +1,12 @@
 package com.rchotwheels.entity;
 
+import com.rchotwheels.block.TrackBoostPadBlock;
+import com.rchotwheels.block.TrackRampBlock;
 import com.rchotwheels.item.RcControllerItem;
+import com.rchotwheels.registry.ModBlocks;
 import com.rchotwheels.world.ModChunkTickets;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -24,6 +28,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -79,6 +84,8 @@ public class RcCarEntity extends Entity {
     private float driftCharge = 0.0F;
     private int driftDirection = 0;
     private int miniTurboTicks = 0;
+    private int boostPadCooldownTicks = 0;
+    private int rampLaunchCooldownTicks = 0;
     private float boostEnergy = MAX_BOOST_ENERGY;
     private boolean wasOnGround = true;
 
@@ -312,6 +319,48 @@ public class RcCarEntity extends Entity {
         if (this.miniTurboTicks > 0) {
             this.miniTurboTicks--;
         }
+        if (this.boostPadCooldownTicks > 0) {
+            this.boostPadCooldownTicks--;
+        }
+        if (this.rampLaunchCooldownTicks > 0) {
+            this.rampLaunchCooldownTicks--;
+        }
+
+        // Detect track / road surface bonuses (low-profile track is at blockPosition, full asphalt road is below!)
+        BlockPos feetPos = this.blockPosition();
+        BlockState feetState = this.level().getBlockState(feetPos);
+        BlockState belowState = this.level().getBlockState(feetPos.below());
+
+        boolean onOrangeTrack = feetState.is(ModBlocks.HOTWHEELS_TRACK.get()) || feetState.is(ModBlocks.TRACK_BOOST_PAD.get());
+        boolean onAsphaltRoad = belowState.is(ModBlocks.ASPHALT_ROAD.get()) || feetState.is(ModBlocks.ASPHALT_ROAD.get());
+        boolean onBoostPad = feetState.is(ModBlocks.TRACK_BOOST_PAD.get());
+        boolean onStuntRamp = feetState.is(ModBlocks.TRACK_RAMP.get());
+
+        // Motorized Hot Wheels Turbo Booster Pad trigger!
+        if (onBoostPad && this.boostPadCooldownTicks == 0 && Math.abs(this.forwardSpeed) > 0.08F) {
+            this.boostPadCooldownTicks = 12;
+            this.miniTurboTicks = Math.max(this.miniTurboTicks, 26);
+            this.boostEnergy = Math.min(MAX_BOOST_ENERGY, this.boostEnergy + 30.0F);
+            this.forwardSpeed = Math.max(this.forwardSpeed + 0.35F, variantBoostMax * 1.15F);
+            // Gently align heading slightly toward booster pad facing if driving roughly along it
+            if (feetState.hasProperty(TrackBoostPadBlock.FACING)) {
+                float padYaw = feetState.getValue(TrackBoostPadBlock.FACING).toYRot();
+                float diff = Mth.wrapDegrees(padYaw - this.getYRot());
+                if (Math.abs(diff) < 60.0F) {
+                    this.setYRot(Mth.wrapDegrees(this.getYRot() + diff * 0.45F));
+                }
+            }
+            this.level().playSound(null, this.getX(), this.getY(), this.getZ(),
+                    SoundEvents.FIREWORK_ROCKET_LAUNCH, SoundSource.BLOCKS, 0.7F, 1.45F);
+            if (this.level() instanceof ServerLevel sl) {
+                sl.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, this.getX(), this.getY() + 0.2, this.getZ(),
+                        12, 0.25, 0.1, 0.25, 0.06);
+            }
+        }
+
+        float surfaceSpeedMult = onOrangeTrack ? 1.16F : (onAsphaltRoad ? 1.12F : 1.0F);
+        float surfaceDriftChargeMult = onAsphaltRoad ? 1.20F : (onOrangeTrack ? 1.10F : 1.0F);
+        float maxSpeedCap = variantBoostMax * surfaceSpeedMult;
 
         boolean wantsBoost = this.inputBoosting && this.boostEnergy > 1.5F && this.inputThrottle >= 0.0F;
         boolean activelyBoosting = wantsBoost || this.miniTurboTicks > 0;
@@ -329,7 +378,7 @@ public class RcCarEntity extends Entity {
             }
             if (this.driftDirection != 0) {
                 activelyDrifting = true;
-                this.driftCharge = Math.min(1.0F, this.driftCharge + 0.045F);
+                this.driftCharge = Math.min(1.0F, this.driftCharge + 0.045F * surfaceDriftChargeMult);
                 this.boostEnergy = Math.min(MAX_BOOST_ENERGY, this.boostEnergy + 1.15F);
             }
         }
@@ -352,7 +401,7 @@ public class RcCarEntity extends Entity {
             this.boostEnergy = Math.min(MAX_BOOST_ENERGY, this.boostEnergy + 0.22F);
         }
 
-        float topSpeed = activelyBoosting ? variantBoostMax : variantNormalMax;
+        float topSpeed = (activelyBoosting ? variantBoostMax : variantNormalMax) * surfaceSpeedMult;
         if (inWater) {
             topSpeed *= 0.45F;
         }
@@ -390,7 +439,7 @@ public class RcCarEntity extends Entity {
         if (this.forwardSpeed > topSpeed) {
             this.forwardSpeed = Mth.lerp(0.14F, this.forwardSpeed, topSpeed);
         }
-        this.forwardSpeed = Mth.clamp(this.forwardSpeed, -MAX_REVERSE_SPEED, variantBoostMax);
+        this.forwardSpeed = Mth.clamp(this.forwardSpeed, -MAX_REVERSE_SPEED, maxSpeedCap * 1.15F);
 
         float speedFactor = Mth.clamp(Math.abs(this.forwardSpeed) / 0.22F, 0.0F, 1.0F);
         float reverseSign = this.forwardSpeed >= -0.001F ? 1.0F : -1.0F;
@@ -481,6 +530,25 @@ public class RcCarEntity extends Entity {
             vx *= 0.85;
             vz *= 0.85;
         } else {
+            // Hot Wheels Stunt Ramp launch when driving up the ramp at speed!
+            if (onStuntRamp && this.rampLaunchCooldownTicks == 0 && this.forwardSpeed > 0.28F && feetState.hasProperty(TrackRampBlock.FACING)) {
+                Direction rampDir = feetState.getValue(TrackRampBlock.FACING);
+                double dot = forwardX * rampDir.getStepX() + forwardZ * rampDir.getStepZ();
+                // Launch once the car reaches the upper half of the ramp facing the jump direction!
+                double localProgress = (rampDir.getStepX() != 0)
+                        ? (rampDir.getStepX() > 0 ? (this.getX() - feetPos.getX()) : (1.0 - (this.getX() - feetPos.getX())))
+                        : (rampDir.getStepZ() > 0 ? (this.getZ() - feetPos.getZ()) : (1.0 - (this.getZ() - feetPos.getZ())));
+                if (dot > 0.45 && localProgress > 0.55) {
+                    vy = Math.min(0.76, 0.30 + this.forwardSpeed * 0.42);
+                    this.rampLaunchCooldownTicks = 14;
+                    this.level().playSound(null, this.getX(), this.getY(), this.getZ(),
+                            SoundEvents.WIND_CHARGE_BURST.value(), SoundSource.BLOCKS, 0.55F, 1.4F);
+                    if (this.level() instanceof ServerLevel sl) {
+                        sl.sendParticles(ParticleTypes.CLOUD, this.getX(), this.getY() + 0.1, this.getZ(),
+                                8, 0.2, 0.05, 0.2, 0.05);
+                    }
+                }
+            }
             vy -= 0.075;
             vy = Math.max(vy, -1.5);
         }
