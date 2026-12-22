@@ -1,0 +1,26 @@
+package com.rchotwheels.registry;
+
+import com.rchotwheels.RcHotWheelsMod;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.CreativeModeTab;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+public final class ModCreativeTabs {
+    public static final DeferredRegister<CreativeModeTab> CREATIVE_MODE_TABS =
+            DeferredRegister.create(Registries.CREATIVE_MODE_TAB, RcHotWheelsMod.MODID);
+
+    public static final DeferredHolder<CreativeModeTab, CreativeModeTab> RC_HOTWHEELS_TAB =
+            CREATIVE_MODE_TABS.register("rc_hotwheels", () -> CreativeModeTab.builder()
+                    .title(Component.translatable("itemGroup.rchotwheels"))
+                    .icon(() -> ModItems.RC_HOTWHEELS_CAR.get().getDefaultInstance())
+                    .displayItems((parameters, output) -> {
+                        output.accept(ModItems.RC_HOTWHEELS_CAR.get());
+                        output.accept(ModItems.RC_CONTROLLER.get());
+                    })
+                    .build()
+            );
+
+    private ModCreativeTabs() {}
+}

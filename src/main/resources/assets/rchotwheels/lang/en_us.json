@@ -1,0 +1,19 @@
+{
+  "itemGroup.rchotwheels": "RC Hot Wheels",
+  "item.rchotwheels.rc_hotwheels_car": "RC Hot Wheels Car",
+  "item.rchotwheels.rc_controller": "RC Remote Controller",
+  "entity.rchotwheels.rc_car": "RC Hot Wheels Car",
+  "key.categories.rchotwheels": "RC Hot Wheels",
+  "key.rchotwheels.toggle_camera": "Toggle RC Follow Camera",
+  "message.rchotwheels.paired": "Paired RC Controller to Hot Wheels Car!",
+  "message.rchotwheels.no_car_found": "No RC Hot Wheels Car found nearby to pair.",
+  "message.rchotwheels.camera_on": "RC Follow Camera: ON",
+  "message.rchotwheels.camera_off": "RC Follow Camera: OFF",
+  "tooltip.rchotwheels.rc_car.place": "Right-click a block to place your RC Hot Wheels car.",
+  "tooltip.rchotwheels.rc_car.pickup": "Sneak + Right-click or punch the car to pick it up.",
+  "tooltip.rchotwheels.controller.paired": "Status: Paired (Hold to drive!)",
+  "tooltip.rchotwheels.controller.unpaired": "Status: Unpaired (Right-click a car to pair)",
+  "tooltip.rchotwheels.controller.controls_drive": "WASD: Drive & Steer",
+  "tooltip.rchotwheels.controller.controls_drift_boost": "SPACE: Drift (charges mini-turbo) | SHIFT: Boost",
+  "tooltip.rchotwheels.controller.controls_camera": "Right-Click or V: Toggle RC Follow Camera"
+}

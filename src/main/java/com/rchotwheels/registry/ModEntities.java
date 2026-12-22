@@ -1,0 +1,26 @@
+package com.rchotwheels.registry;
+
+import com.rchotwheels.RcHotWheelsMod;
+import com.rchotwheels.entity.RcCarEntity;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+public final class ModEntities {
+    public static final DeferredRegister<EntityType<?>> ENTITY_TYPES =
+            DeferredRegister.create(Registries.ENTITY_TYPE, RcHotWheelsMod.MODID);
+
+    public static final DeferredHolder<EntityType<?>, EntityType<RcCarEntity>> RC_CAR =
+            ENTITY_TYPES.register("rc_car", () ->
+                    EntityType.Builder.<RcCarEntity>of(RcCarEntity::new, MobCategory.MISC)
+                            .sized(0.75F, 0.42F)
+                            .eyeHeight(0.32F)
+                            .clientTrackingRange(10)
+                            .updateInterval(1)
+                            .build(RcHotWheelsMod.id("rc_car").toString())
+            );
+
+    private ModEntities() {}
+}
