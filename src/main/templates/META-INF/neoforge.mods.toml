@@ -10,6 +10,9 @@ description='''
 Drive miniature RC Hot Wheels cars around your Minecraft world with arcade drifting, turbo boost, a handheld remote controller, and a toggleable RC chase camera!
 '''
 
+[[mixins]]
+config="${mod_id}.mixins.json"
+
 [[dependencies.${mod_id}]]
     modId="neoforge"
     type="required"

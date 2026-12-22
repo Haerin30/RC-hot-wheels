@@ -12,6 +12,7 @@ import com.rchotwheels.registry.ModEntities;
 import com.rchotwheels.registry.ModItems;
 import com.rchotwheels.registry.ModVillagers;
 import com.rchotwheels.world.ModChunkTickets;
+import com.rchotwheels.world.RcServerCameraManager;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -38,6 +39,7 @@ public class RcHotWheelsMod {
         modEventBus.addListener(ModChunkTickets::registerTicketControllers);
         NeoForge.EVENT_BUS.register(ModVillagerTrades.class);
         NeoForge.EVENT_BUS.register(ModVillagerBehavior.class);
+        NeoForge.EVENT_BUS.register(RcServerCameraManager.class);
     }
 
     public static ResourceLocation id(String path) {
