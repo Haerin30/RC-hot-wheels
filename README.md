@@ -37,7 +37,7 @@ Drive miniature RC Hot Wheels cars around your Minecraft 1.21.1 world with arcad
   - Right-click the lower or upper half of the case with up to **2 loose 3D RC cars** to angle them on the 2-tier glass shelves, or place **1 Mint-in-Box Carded Pack** inside (the middle glass shelf automatically hides to form a full-height collector vitrine).
   - Right-click with an empty hand to take cars back out.
 - **RC Hot Wheels Stall & Villager Dealer**:
-  - Craft and place an **RC Hot Wheels Stall** near an unemployed villager to assign them the **RC Hot Wheels Dealer** profession (dealers stay close to their stall so they are always easy to find!).
+  - Craft and place an **RC Hot Wheels Stall** near an unemployed villager to assign them the **RC Hot Wheels Dealer** profession (dealers stay close to their stall so they are always easy to find, and both Dealers and Race Organizers actively defend themselves against attacking zombies!).
   - Trade **Emeralds** across 5 tiers (Novice → Master) for Carded RC packs (Flame Runner, McLaren, Porsche, Lamborghini, Formula 1, and Bugatti), remote controllers, track/drift supplies, and extra stalls.
 - **Arcade Driving, Drifting & Turbo Boost**:
   - Smooth acceleration, braking, reverse, slab/stair climbing, and jump pitch.
@@ -75,7 +75,7 @@ Requires **Java 21** (automatically provisioned via Gradle toolchains if needed)
 ./gradlew build
 ```
 
-The compiled mod JAR will be output to `build/libs/rchotwheels-1.14.0.jar`.
+The compiled mod JAR will be output to `build/libs/rchotwheels-1.15.0.jar`.
 
 To test directly in a dev client:
 
