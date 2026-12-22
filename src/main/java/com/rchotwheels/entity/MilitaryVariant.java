@@ -18,28 +18,28 @@ public enum MilitaryVariant {
     ABRAMS_TANK(
             "abrams_tank", "M1A2 Abrams", "rc_tank_abrams",
             VehicleClass.TANK, ChatFormatting.GOLD, "Main Battle Tank",
-            0.44F, 0.62F, 0.032F, 6.2F,
+            0.24F, 0.33F, 0.018F, 4.4F,
             20, 2, 1.45F, 1.35F, 18,
             0xC8B27A, 0x4A5438
     ),
     TIGER_TANK(
             "tiger_tank", "Tiger I Heavy", "rc_tank_tiger",
             VehicleClass.TANK, ChatFormatting.GRAY, "Heavy Tank",
-            0.41F, 0.58F, 0.029F, 5.8F,
+            0.21F, 0.29F, 0.016F, 4.0F,
             22, 2, 1.40F, 1.50F, 18,
             0x5E666E, 0x2E343B
     ),
     GEPARD_SPAA(
             "gepard_spaa", "Gepard SPAA", "rc_spaa_gepard",
             VehicleClass.SPAA_TWIN, ChatFormatting.GREEN, "Twin-35mm SPAA",
-            0.48F, 0.68F, 0.036F, 7.0F,
+            0.28F, 0.38F, 0.022F, 5.2F,
             7, 1, 1.85F, 0.65F, 20,
             0x4C6B3C, 0x2A3624
     ),
     SHILKA_SPAA(
             "shilka_spaa", "ZSU-23 Shilka", "rc_spaa_shilka",
             VehicleClass.SPAA_QUAD, ChatFormatting.DARK_GREEN, "Quad-23mm SPAA",
-            0.47F, 0.66F, 0.035F, 7.2F,
+            0.27F, 0.37F, 0.021F, 5.4F,
             5, 1, 1.90F, 0.55F, 20,
             0x5A6E38, 0x3A3826
     );
