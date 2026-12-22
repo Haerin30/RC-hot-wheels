@@ -3,6 +3,7 @@ package com.rchotwheels.block;
 import com.rchotwheels.entity.MilitaryVariant;
 import com.rchotwheels.entity.RcMilitaryEntity;
 import com.rchotwheels.event.BattleEventManager;
+import com.rchotwheels.event.TankTacticalAi;
 import com.rchotwheels.registry.ModBlockEntities;
 import com.rchotwheels.registry.ModEntities;
 import com.rchotwheels.registry.ModItems;
@@ -56,10 +57,15 @@ public class BattlePodiumBlockEntity extends BlockEntity {
 
     private final @Nullable UUID[] npcUuids = new UUID[AMBIENT_COMMANDER_COUNT];
     private final @Nullable UUID[] vehicleUuids = new UUID[AMBIENT_COMMANDER_COUNT];
-    private final int[] patrolIndex = new int[AMBIENT_COMMANDER_COUNT];
+    private final TankTacticalAi.BrainState[] aiBrains = {
+            new TankTacticalAi.BrainState(),
+            new TankTacticalAi.BrainState(),
+            new TankTacticalAi.BrainState(),
+            new TankTacticalAi.BrainState()
+    };
     private @Nullable List<BlockPos> cachedNpcSpots = null;
     private @Nullable List<Vec3> cachedSpawnPoints = null;
-    private @Nullable List<Vec3> cachedPatrolPoints = null;
+    private @Nullable List<Vec3> cachedCoverSpots = null;
     private int tickCounter = 0;
     private int resumeDelayTicks = 0;
 
@@ -73,7 +79,7 @@ public class BattlePodiumBlockEntity extends BlockEntity {
         this.arenaFacing = facing.getAxis().isHorizontal() ? facing : Direction.NORTH;
         this.cachedNpcSpots = null;
         this.cachedSpawnPoints = null;
-        this.cachedPatrolPoints = null;
+        this.cachedCoverSpots = null;
         setChanged();
     }
 
@@ -150,22 +156,19 @@ public class BattlePodiumBlockEntity extends BlockEntity {
             ensureFourVehicles(level);
         }
 
-        // Drive & fight the 4 ambient RC Tanks & SPAAs across the battlefield!
-        int patrolCount = this.cachedPatrolPoints.size();
+        // Drive & fight the 4 ambient RC Tanks & SPAAs tactically (hunt, hide in cover, flank, reverse!)
+        java.util.List<RcMilitaryEntity> allAmbient = new java.util.ArrayList<>(AMBIENT_COMMANDER_COUNT);
+        for (int j = 0; j < AMBIENT_COMMANDER_COUNT; j++) {
+            RcMilitaryEntity ov = resolveVehicle(level, j);
+            if (ov != null) allAmbient.add(ov);
+        }
+
         for (int i = 0; i < AMBIENT_COMMANDER_COUNT; i++) {
             RcMilitaryEntity vehicle = resolveVehicle(level, i);
             Villager commander = resolveNpc(level, i);
 
             if (vehicle != null && !vehicle.isKnockedOut()) {
-                // Find nearest opposing ambient vehicle to aim & shoot at!
-                RcMilitaryEntity target = findNearestAmbientTarget(level, i, vehicle);
-                Vec3 moveGoal = this.cachedPatrolPoints.get(Math.floorMod(this.patrolIndex[i], patrolCount));
-                if (Math.hypot(vehicle.getX() - moveGoal.x, vehicle.getZ() - moveGoal.z) < 5.0) {
-                    this.patrolIndex[i] = (this.patrolIndex[i] + 1) % patrolCount;
-                    moveGoal = this.cachedPatrolPoints.get(this.patrolIndex[i]);
-                }
-
-                driveAndFightAi(vehicle, moveGoal, target);
+                TankTacticalAi.tick(level, vehicle, this.aiBrains[i], this.cachedCoverSpots, allAmbient);
             }
 
             if (commander != null && this.tickCounter % 10 == (i * 2)) {
@@ -193,46 +196,6 @@ public class BattlePodiumBlockEntity extends BlockEntity {
         }
     }
 
-    public static void driveAndFightAi(RcMilitaryEntity vehicle, Vec3 moveGoal, @Nullable RcMilitaryEntity target) {
-        double dx = moveGoal.x - vehicle.getX();
-        double dz = moveGoal.z - vehicle.getZ();
-        float moveYaw = (float) (Mth.atan2(-dx, dz) * Mth.RAD_TO_DEG);
-        float hullDiff = Mth.wrapDegrees(moveYaw - vehicle.getYRot());
-        float steer = Mth.clamp(hullDiff / 24.0F, -1.0F, 1.0F);
-        float throttle = Math.abs(hullDiff) > 65.0F ? 0.30F : 0.72F;
-
-        float desiredTurretYaw = vehicle.getYRot();
-        boolean fire = false;
-        if (target != null && !target.isKnockedOut()) {
-            double tdx = target.getX() - vehicle.getX();
-            double tdz = target.getZ() - vehicle.getZ();
-            double tDist = Math.hypot(tdx, tdz);
-            desiredTurretYaw = (float) (Mth.atan2(-tdx, tdz) * Mth.RAD_TO_DEG);
-            float aimDiff = Math.abs(Mth.wrapDegrees(desiredTurretYaw - vehicle.getTurretYaw()));
-            if (tDist < 34.0 && aimDiff < 16.0F && vehicle.hasClearShotTo(target)) {
-                fire = true;
-            }
-        }
-
-        vehicle.applyAiInput(throttle, steer, desiredTurretYaw, fire, false);
-    }
-
-    private @Nullable RcMilitaryEntity findNearestAmbientTarget(ServerLevel level, int selfIdx, RcMilitaryEntity self) {
-        RcMilitaryEntity best = null;
-        double bestDistSqr = Double.MAX_VALUE;
-        for (int j = 0; j < AMBIENT_COMMANDER_COUNT; j++) {
-            if (j == selfIdx) continue;
-            RcMilitaryEntity other = resolveVehicle(level, j);
-            if (other == null || other.isKnockedOut()) continue;
-            double d2 = self.distanceToSqr(other);
-            if (d2 < bestDistSqr) {
-                bestDistSqr = d2;
-                best = other;
-            }
-        }
-        return best;
-    }
-
     private void ensureGeometryCache() {
         if (this.cachedNpcSpots == null) {
             this.cachedNpcSpots = ArenaType.BATTLE_ARENA.getArenaPlayerSpots(this.arenaCenter, this.arenaFacing);
@@ -240,8 +203,8 @@ public class BattlePodiumBlockEntity extends BlockEntity {
         if (this.cachedSpawnPoints == null) {
             this.cachedSpawnPoints = BattleArenaLayout.getBattleSpawnPoints(this.arenaCenter, this.arenaFacing);
         }
-        if (this.cachedPatrolPoints == null) {
-            this.cachedPatrolPoints = BattleArenaLayout.getPatrolPoints(this.arenaCenter, this.arenaFacing);
+        if (this.cachedCoverSpots == null) {
+            this.cachedCoverSpots = BattleArenaLayout.getTacticalCoverSpots(this.arenaCenter, this.arenaFacing);
         }
     }
 
@@ -272,7 +235,6 @@ public class BattlePodiumBlockEntity extends BlockEntity {
 
     private void ensureFourVehicles(ServerLevel level) {
         boolean dirty = false;
-        int patrolCount = this.cachedPatrolPoints.size();
         for (int i = 0; i < AMBIENT_COMMANDER_COUNT; i++) {
             if (resolveNpc(level, i) == null) continue;
             if (resolveVehicle(level, i) != null) continue;
@@ -292,7 +254,7 @@ public class BattlePodiumBlockEntity extends BlockEntity {
             level.addFreshEntity(v);
 
             this.vehicleUuids[i] = v.getUUID();
-            this.patrolIndex[i] = (i * 2) % patrolCount;
+            this.aiBrains[i] = new TankTacticalAi.BrainState();
             dirty = true;
         }
         if (dirty) setChanged();
@@ -342,7 +304,6 @@ public class BattlePodiumBlockEntity extends BlockEntity {
         for (int i = 0; i < AMBIENT_COMMANDER_COUNT; i++) {
             if (this.npcUuids[i] != null) tag.putUUID("Npc" + i, this.npcUuids[i]);
             if (this.vehicleUuids[i] != null) tag.putUUID("Veh" + i, this.vehicleUuids[i]);
-            tag.putInt("Patrol" + i, this.patrolIndex[i]);
         }
     }
 
@@ -358,10 +319,9 @@ public class BattlePodiumBlockEntity extends BlockEntity {
         for (int i = 0; i < AMBIENT_COMMANDER_COUNT; i++) {
             this.npcUuids[i] = tag.hasUUID("Npc" + i) ? tag.getUUID("Npc" + i) : null;
             this.vehicleUuids[i] = tag.hasUUID("Veh" + i) ? tag.getUUID("Veh" + i) : null;
-            this.patrolIndex[i] = tag.getInt("Patrol" + i);
         }
         this.cachedNpcSpots = null;
         this.cachedSpawnPoints = null;
-        this.cachedPatrolPoints = null;
+        this.cachedCoverSpots = null;
     }
 }

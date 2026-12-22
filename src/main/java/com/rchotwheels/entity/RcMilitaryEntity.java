@@ -73,6 +73,10 @@ public class RcMilitaryEntity extends Entity {
     private int reloadCooldown = 0;
     private int hitInvulnTicks = 0;
     private int knockoutRepairTicks = 0;
+    private int aiStuckTicks = 0;
+    private int aiReverseTicks = 0;
+    private float aiReverseSteer = 1.0F;
+    private long lastDamagedGameTime = 0L;
     private boolean battleFrozen = false;
     private boolean inOfficialBattle = false;
     private boolean aiControlled = false;
@@ -183,8 +187,18 @@ public class RcMilitaryEntity extends Entity {
         return this.entityData.get(DATA_BOOSTING);
     }
 
-    public @Nullable UUID getLastHitByVehicleUuid() {
-        return this.lastHitByVehicleUuid;
+    public long getLastDamagedGameTime() {
+        return this.lastDamagedGameTime;
+    }
+
+    public boolean isAiReversingOut() {
+        return this.aiReverseTicks > 0;
+    }
+
+    public void triggerAiReverse(int ticks, float steerDir) {
+        this.aiReverseTicks = Math.max(this.aiReverseTicks, ticks);
+        this.aiReverseSteer = steerDir;
+        this.aiStuckTicks = 0;
     }
 
     public boolean hasClearShotTo(Entity target) {
@@ -233,9 +247,18 @@ public class RcMilitaryEntity extends Entity {
     }
 
     public void applyAiInput(float throttle, float steer, float desiredTurretYaw, boolean firing, boolean boosting) {
+        this.turretYaw = Mth.rotLerp(0.28F, this.turretYaw, desiredTurretYaw);
+        if (this.aiReverseTicks > 0) {
+            this.inputThrottle = -0.88F;
+            this.inputSteer = this.aiReverseSteer;
+            this.inputFiring = firing;
+            this.inputBoosting = false;
+            this.inputTimeoutTicks = 6;
+            this.chunkTicketGraceTicks = 30;
+            return;
+        }
         this.inputThrottle = Mth.clamp(throttle, -1.0F, 1.0F);
         this.inputSteer = Mth.clamp(steer, -1.0F, 1.0F);
-        this.turretYaw = Mth.rotLerp(0.28F, this.turretYaw, desiredTurretYaw);
         this.inputFiring = firing;
         this.inputBoosting = boosting;
         this.inputTimeoutTicks = 6;
@@ -250,12 +273,17 @@ public class RcMilitaryEntity extends Entity {
         this.inputTimeoutTicks = 0;
     }
 
+    public @Nullable UUID getLastHitByVehicleUuid() {
+        return this.lastHitByVehicleUuid;
+    }
+
     public void applyShellHit(@Nullable UUID attackerUuid, int pipsDamage) {
         if (this.level().isClientSide || isKnockedOut() || this.hitInvulnTicks > 0 || this.battleFrozen) {
             return;
         }
         this.hitInvulnTicks = 6;
         this.lastHitByVehicleUuid = attackerUuid;
+        this.lastDamagedGameTime = this.level().getGameTime();
         int nextPips = Math.max(0, getArmorPips() - Math.max(1, pipsDamage));
         this.entityData.set(DATA_ARMOR_PIPS, nextPips);
 
@@ -513,8 +541,29 @@ public class RcMilitaryEntity extends Entity {
         double vz = Mth.cos(yawRad) * this.forwardSpeed;
         double vy = inWater ? Math.min(this.getDeltaMovement().y + 0.04, 0.06) : Math.max(this.getDeltaMovement().y - 0.08, -1.2);
 
+        Vec3 prevPos = this.position();
         this.setDeltaMovement(vx, vy, vz);
         this.move(MoverType.SELF, this.getDeltaMovement());
+
+        // Smart AI stuck detection & reverse-out recovery for Tanks & SPAAs!
+        if (this.aiControlled && !this.battleFrozen) {
+            if (this.aiReverseTicks > 0) {
+                this.aiReverseTicks--;
+            } else if (Math.abs(this.inputThrottle) > 0.12F) {
+                Vec3 moved = this.position().subtract(prevPos);
+                double actualHoriz = Math.hypot(moved.x, moved.z);
+                if (this.horizontalCollision || actualHoriz < 0.032) {
+                    this.aiStuckTicks++;
+                    if (this.aiStuckTicks >= 11) {
+                        this.aiStuckTicks = 0;
+                        this.aiReverseTicks = 22;
+                        this.aiReverseSteer = (this.random.nextBoolean() ? 0.95F : -0.95F);
+                    }
+                } else {
+                    this.aiStuckTicks = Math.max(0, this.aiStuckTicks - 2);
+                }
+            }
+        }
 
         // Firing Tank Cannon / SPAA Autocannon!
         if (this.inputFiring && this.reloadCooldown <= 0 && this.level() instanceof ServerLevel sl) {

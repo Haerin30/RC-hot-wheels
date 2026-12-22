@@ -100,17 +100,16 @@ public final class BattleEventManager {
         final UUID vehicleUuid;
         final String name;
         final MilitaryVariant variant;
-        int patrolIdx;
+        final TankTacticalAi.BrainState aiBrain = new TankTacticalAi.BrainState();
         int kills = 0;
         boolean knockedOut = false;
         int eliminationOrder = 0; // higher = survived longer
 
-        Combatant(@Nullable UUID playerUuid, UUID vehicleUuid, String name, MilitaryVariant variant, int patrolIdx) {
+        Combatant(@Nullable UUID playerUuid, UUID vehicleUuid, String name, MilitaryVariant variant) {
             this.playerUuid = playerUuid;
             this.vehicleUuid = vehicleUuid;
             this.name = name;
             this.variant = variant;
-            this.patrolIdx = patrolIdx;
         }
 
         boolean isHuman() {
@@ -123,19 +122,19 @@ public final class BattleEventManager {
         final UUID organizerUuid;
         final UUID hostUuid;
         final BlockPos arenaCenter;
-        final List<Vec3> patrolPoints;
+        final List<Vec3> coverSpots;
         final List<Combatant> combatants;
         int countdownTicks = COUNTDOWN_TICKS;
         int elapsedTicks = 0;
         int eliminationsSoFar = 0;
 
         ActiveBattle(ServerLevel level, UUID organizerUuid, UUID hostUuid, BlockPos arenaCenter,
-                     List<Vec3> patrolPoints, List<Combatant> combatants) {
+                     List<Vec3> coverSpots, List<Combatant> combatants) {
             this.level = level;
             this.organizerUuid = organizerUuid;
             this.hostUuid = hostUuid;
             this.arenaCenter = arenaCenter;
-            this.patrolPoints = patrolPoints;
+            this.coverSpots = coverSpots;
             this.combatants = combatants;
         }
 
@@ -394,7 +393,7 @@ public final class BattleEventManager {
         BlockPos center = (podium != null && podium.hasArenaData()) ? podium.getArenaCenter() : organizer.blockPosition();
         Direction facing = (podium != null && podium.hasArenaData()) ? podium.getArenaFacing() : organizer.getDirection();
         List<Vec3> spawns = BattleArenaLayout.getBattleSpawnPoints(center, facing);
-        List<Vec3> patrol = BattleArenaLayout.getPatrolPoints(center, facing);
+        List<Vec3> coverSpots = BattleArenaLayout.getTacticalCoverSpots(center, facing);
 
         List<Combatant> combatants = new ArrayList<>();
         int slot = 0;
@@ -409,8 +408,7 @@ public final class BattleEventManager {
                     ep.player().getUUID(),
                     ep.vehicle().getUUID(),
                     ep.player().getGameProfile().getName(),
-                    ep.vehicle().getVariant(),
-                    slot % patrol.size()
+                    ep.vehicle().getVariant()
             ));
             slot++;
         }
@@ -436,12 +434,12 @@ public final class BattleEventManager {
                 ai.setBattleFrozen(true);
                 level.addFreshEntity(ai);
 
-                combatants.add(new Combatant(null, ai.getUUID(), aiNames[i % aiNames.length], mv, (slot * 2) % patrol.size()));
+                combatants.add(new Combatant(null, ai.getUUID(), aiNames[i % aiNames.length], mv));
                 slot++;
             }
         }
 
-        ActiveBattle battle = new ActiveBattle(level, lobby.organizerUuid, lobby.hostUuid, center, patrol, combatants);
+        ActiveBattle battle = new ActiveBattle(level, lobby.organizerUuid, lobby.hostUuid, center, coverSpots, combatants);
         ACTIVE_BATTLES.put(lobby.organizerUuid, battle);
         pushHudToHumans(battle);
         for (Combatant h : battle.humans()) {
@@ -501,7 +499,7 @@ public final class BattleEventManager {
                         sp.displayClientMessage(Component.literal("FIGHT!! (4 LIVES)").withStyle(ChatFormatting.RED, ChatFormatting.BOLD), true);
                     }
                 }
-                FIREWORKS.add(new BattleFireworks(level, battle.patrolPoints));
+                FIREWORKS.add(new BattleFireworks(level, battle.coverSpots));
                 pushHudToHumans(battle);
             }
             return true;
@@ -538,33 +536,19 @@ public final class BattleEventManager {
             }
         }
 
-        // Drive & shoot AI Tanks / SPAAs!
-        int patrolCount = battle.patrolPoints.size();
+        // Drive & fight AI Tanks / SPAAs with smart tactical cover, flanking, reverse recovery & ambush!
+        List<RcMilitaryEntity> activeVehicles = new ArrayList<>(battle.combatants.size());
+        for (Combatant c : battle.combatants) {
+            if (!c.knockedOut) {
+                RcMilitaryEntity ov = getVehicle(level, c.vehicleUuid);
+                if (ov != null) activeVehicles.add(ov);
+            }
+        }
         for (Combatant c : battle.combatants) {
             if (c.isHuman() || c.knockedOut) continue;
             RcMilitaryEntity v = getVehicle(level, c.vehicleUuid);
             if (v == null) continue;
-
-            Vec3 goal = battle.patrolPoints.get(Math.floorMod(c.patrolIdx, patrolCount));
-            if (Math.hypot(v.getX() - goal.x, v.getZ() - goal.z) < 5.0) {
-                c.patrolIdx = (c.patrolIdx + 1) % patrolCount;
-                goal = battle.patrolPoints.get(c.patrolIdx);
-            }
-
-            // Pick nearest living enemy vehicle
-            RcMilitaryEntity target = null;
-            double bestDist = Double.MAX_VALUE;
-            for (Combatant other : battle.combatants) {
-                if (other == c || other.knockedOut) continue;
-                RcMilitaryEntity ov = getVehicle(level, other.vehicleUuid);
-                if (ov == null) continue;
-                double d2 = v.distanceToSqr(ov);
-                if (d2 < bestDist) {
-                    bestDist = d2;
-                    target = ov;
-                }
-            }
-            BattlePodiumBlockEntity.driveAndFightAi(v, goal, target);
+            TankTacticalAi.tick(level, v, c.aiBrain, battle.coverSpots, activeVehicles);
         }
 
         // End battle if <= 1 combatant survives OR all human commanders are knocked out!
@@ -636,7 +620,7 @@ public final class BattleEventManager {
                     SoundSource.PLAYERS, 0.95F, 1.1F);
         }
 
-        FIREWORKS.add(new BattleFireworks(battle.level, battle.patrolPoints));
+        FIREWORKS.add(new BattleFireworks(battle.level, battle.coverSpots));
     }
 
     private static void pushHudToHumans(ActiveBattle battle) {
