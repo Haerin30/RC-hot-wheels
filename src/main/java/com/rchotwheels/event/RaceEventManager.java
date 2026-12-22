@@ -1208,6 +1208,24 @@ public final class RaceEventManager {
         return null;
     }
 
+    /**
+     * Returns true if an official race is currently active near the given arena center,
+     * so ambient villager RC cars smoothly clear the track during official races.
+     */
+    public static boolean isRaceActiveNear(ServerLevel level, BlockPos center) {
+        for (ActiveRace race : ACTIVE_RACES_BY_ORGANIZER.values()) {
+            if (race.level == level && !race.waypoints.isEmpty()) {
+                Vec3 start = race.waypoints.get(0);
+                double dx = start.x - (center.getX() + 0.5);
+                double dz = start.z - (center.getZ() + 0.5);
+                if (dx * dx + dz * dz <= 90.0 * 90.0) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     private static String resolveArenaDisplayName(ServerLevel level, Villager organizer) {
         RacePodiumBlockEntity podium = findNearbyPodium(level, organizer);
         if (podium != null && podium.hasArenaData() && podium.getArenaType() != null) {
