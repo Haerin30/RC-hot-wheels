@@ -123,7 +123,22 @@ public final class RaceEventManager {
         }
     }
 
+    private static final class FireworkShow {
+        final ServerLevel level;
+        final List<Vec3> spots;
+        final boolean grandFinale;
+        int ticksRemaining = 100; // Full 5-second arena-wide firework show!
+        int waveIndex = 0;
+
+        FireworkShow(ServerLevel level, List<Vec3> spots, boolean grandFinale) {
+            this.level = level;
+            this.spots = spots;
+            this.grandFinale = grandFinale;
+        }
+    }
+
     private static final Map<UUID, ActiveRace> ACTIVE_RACES = new ConcurrentHashMap<>();
+    private static final List<FireworkShow> ACTIVE_FIREWORK_SHOWS = new ArrayList<>();
 
     private RaceEventManager() {}
 
@@ -211,6 +226,7 @@ public final class RaceEventManager {
         // 3. Place player's RC car on Pole Position (P1) just behind the Start/Finish line!
         Vec3 p1Pos = new Vec3(startLine.x - dirX * 2.0 - rightX * 1.1, startLine.y + 0.1, startLine.z - dirZ * 2.0 - rightZ * 1.1);
         playerCar.placeOnStartingGrid(p1Pos, startYaw);
+        playerCar.setInRaceMode(true);
         playerCar.setRaceFrozen(true);
 
         // 4. Spawn 3 competitive AI Rival RC Cars on P2, P3, P4!
@@ -251,6 +267,7 @@ public final class RaceEventManager {
                     startLine.z + dirZ * back + rightZ * side
             );
             aiCar.placeOnStartingGrid(spawnPos, startYaw);
+            aiCar.setInRaceMode(true);
             aiCar.setRaceFrozen(true);
             level.addFreshEntity(aiCar);
             allRacers.add(new RacerState(aiCar.getUUID(), aiLabel, rivalVariant, false, aiSkills[i], laneOffsets[i]));
@@ -265,6 +282,9 @@ public final class RaceEventManager {
 
     @SubscribeEvent
     public static void onServerTick(ServerTickEvent.Post event) {
+        if (!ACTIVE_FIREWORK_SHOWS.isEmpty()) {
+            tickFireworkShows();
+        }
         if (ACTIVE_RACES.isEmpty()) {
             return;
         }
@@ -276,6 +296,28 @@ public final class RaceEventManager {
                 cleanupRaceEntities(race);
                 it.remove();
             }
+        }
+    }
+
+    private static void tickFireworkShows() {
+        Iterator<FireworkShow> it = ACTIVE_FIREWORK_SHOWS.iterator();
+        while (it.hasNext()) {
+            FireworkShow show = it.next();
+            if (show.ticksRemaining <= 0 || show.spots.isEmpty()) {
+                it.remove();
+                continue;
+            }
+            // Launch waves across the entire arena every 5 ticks for a full 5 seconds (100 ticks)!
+            if (show.ticksRemaining % 5 == 0) {
+                int rocketsPerWave = show.grandFinale ? 3 : 2;
+                for (int r = 0; r < rocketsPerWave; r++) {
+                    int idx = (show.waveIndex * rocketsPerWave + r) % show.spots.size();
+                    Vec3 spot = show.spots.get(idx);
+                    spawnSingleFirework(show.level, spot, show.waveIndex + r, show.grandFinale);
+                }
+                show.waveIndex++;
+            }
+            show.ticksRemaining--;
         }
     }
 
@@ -314,8 +356,8 @@ public final class RaceEventManager {
                 }
                 level.playSound(null, playerCar.blockPosition(), SoundEvents.FIREWORK_ROCKET_LAUNCH, SoundSource.PLAYERS, 1.0F, 1.4F);
                 level.playSound(null, player.blockPosition(), SoundEvents.NOTE_BLOCK_PLING.value(), SoundSource.PLAYERS, 1.0F, 1.85F);
-                // Launch celebratory Hot Wheels start fireworks flanking the Start/Finish Line!
-                launchRaceFireworks(level, race.waypoints.get(0), 4, false);
+                // Trigger a full 5-second arena-wide fireworks display across the entire circuit!
+                startArenaFireworkShow(level, race.waypoints, false);
                 sendHudUpdate(player, race);
             }
             return true;
@@ -489,11 +531,31 @@ public final class RaceEventManager {
         race.level.sendParticles(ParticleTypes.FIREWORK,
                 playerCar.getX(), playerCar.getY() + 1.0, playerCar.getZ(),
                 24, 1.2, 0.8, 1.2, 0.1);
-        // Grand celebratory firework rocket barrage above the Finish Line & winner!
-        launchRaceFireworks(race.level, race.waypoints.get(0), rank == 1 ? 8 : 5, true);
+        // Trigger a 5-second grand finale firework show erupting across the entire arena!
+        startArenaFireworkShow(race.level, race.waypoints, true);
     }
 
-    private static void launchRaceFireworks(ServerLevel level, Vec3 center, int count, boolean grandFinale) {
+    private static void startArenaFireworkShow(ServerLevel level, List<Vec3> waypoints, boolean grandFinale) {
+        if (waypoints.isEmpty()) {
+            return;
+        }
+        // Build launch spots covering the entire circuit perimeter + center infield!
+        List<Vec3> spots = new ArrayList<>(waypoints.size() + 2);
+        double sumX = 0.0;
+        double sumY = 0.0;
+        double sumZ = 0.0;
+        for (Vec3 wp : waypoints) {
+            spots.add(wp);
+            sumX += wp.x;
+            sumY += wp.y;
+            sumZ += wp.z;
+        }
+        Vec3 center = new Vec3(sumX / waypoints.size(), sumY / waypoints.size(), sumZ / waypoints.size());
+        spots.add(center);
+        ACTIVE_FIREWORK_SHOWS.add(new FireworkShow(level, spots, grandFinale));
+    }
+
+    private static void spawnSingleFirework(ServerLevel level, Vec3 spot, int seed, boolean grandFinale) {
         int[][] palettes = {
                 {0xFF6A00, 0xFFE028}, // Hot Wheels Orange & Yellow
                 {0xE01C1C, 0xFF8800}, // Flame Red & Amber
@@ -502,32 +564,30 @@ public final class RaceEventManager {
         };
         FireworkExplosion.Shape[] shapes = grandFinale
                 ? new FireworkExplosion.Shape[]{FireworkExplosion.Shape.STAR, FireworkExplosion.Shape.LARGE_BALL, FireworkExplosion.Shape.BURST}
-                : new FireworkExplosion.Shape[]{FireworkExplosion.Shape.SMALL_BALL, FireworkExplosion.Shape.BURST};
+                : new FireworkExplosion.Shape[]{FireworkExplosion.Shape.LARGE_BALL, FireworkExplosion.Shape.BURST};
 
-        for (int i = 0; i < count; i++) {
-            double angle = (Math.PI * 2.0 * i) / count;
-            double radius = grandFinale ? 4.5 : 3.8;
-            double fx = center.x + Math.cos(angle) * radius;
-            double fy = center.y + 3.2; // Launch safely above ground/arch level
-            double fz = center.z + Math.sin(angle) * radius;
+        double offsetX = (level.random.nextDouble() - 0.5) * 6.0;
+        double offsetZ = (level.random.nextDouble() - 0.5) * 6.0;
+        double fx = spot.x + offsetX;
+        double fy = spot.y + 3.5; // Launch safely above ground/arch level
+        double fz = spot.z + offsetZ;
 
-            int[] colors = palettes[i % palettes.length];
-            FireworkExplosion.Shape shape = shapes[i % shapes.length];
-            int flight = grandFinale ? (1 + (i % 2)) : 1;
+        int[] colors = palettes[Math.floorMod(seed, palettes.length)];
+        FireworkExplosion.Shape shape = shapes[Math.floorMod(seed, shapes.length)];
+        int flight = 1 + (seed % 2);
 
-            ItemStack rocketStack = new ItemStack(Items.FIREWORK_ROCKET);
-            FireworkExplosion explosion = new FireworkExplosion(
-                    shape,
-                    IntList.of(colors[0], colors[1]),
-                    IntList.of(0xFFFFFF, 0xFFD93D),
-                    true,
-                    grandFinale
-            );
-            rocketStack.set(DataComponents.FIREWORKS, new Fireworks(flight, List.of(explosion)));
+        ItemStack rocketStack = new ItemStack(Items.FIREWORK_ROCKET);
+        FireworkExplosion explosion = new FireworkExplosion(
+                shape,
+                IntList.of(colors[0], colors[1]),
+                IntList.of(0xFFFFFF, 0xFFD93D),
+                true,
+                grandFinale
+        );
+        rocketStack.set(DataComponents.FIREWORKS, new Fireworks(flight, List.of(explosion)));
 
-            FireworkRocketEntity rocket = new FireworkRocketEntity(level, fx, fy, fz, rocketStack);
-            level.addFreshEntity(rocket);
-        }
+        FireworkRocketEntity rocket = new FireworkRocketEntity(level, fx, fy, fz, rocketStack);
+        level.addFreshEntity(rocket);
     }
 
     private static int computePlayerRank(ActiveRace race) {
@@ -564,6 +624,7 @@ public final class RaceEventManager {
                 continue;
             }
             car.setRaceFrozen(false);
+            car.setInRaceMode(false);
             if (!r.isPlayer && car.isAiRacer()) {
                 race.level.sendParticles(ParticleTypes.POOF, car.getX(), car.getY() + 0.3, car.getZ(), 8, 0.25, 0.15, 0.25, 0.04);
                 car.discard();
