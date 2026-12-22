@@ -121,8 +121,8 @@ public class ArenaSiteBlockEntity extends BlockEntity {
             builder = resolveBuilder(level);
         }
 
-        // Dynamic placement rate: fast clearing (~48/tick), lively construction (~14/tick) -> ~14 seconds total!
-        int budget = (this.currentIndex < this.plan.size() && this.plan.get(this.currentIndex).isClearing()) ? 56 : 14;
+        // Dynamic placement rate for the 55x47 curved mega stadium (~18-20 seconds total, smooth & lag-free!)
+        int budget = (this.currentIndex < this.plan.size() && this.plan.get(this.currentIndex).isClearing()) ? 140 : 34;
         int placedThisTick = 0;
         BlockPos lastPlacedPos = null;
         BlockState lastPlacedState = null;
@@ -203,17 +203,17 @@ public class ArenaSiteBlockEntity extends BlockEntity {
                 ? getBlockState().getValue(ArenaSiteBlock.FACING)
                 : Direction.NORTH;
 
-        // Guide the builder villager neatly to the Pit Lane behind the newly built RC Stall!
+        // Guide the builder villager neatly to the North Infield Pit Lane behind the newly built RC Stall!
         Villager builder = resolveBuilder(level);
         if (builder != null) {
             builder.removeTag(BUILDING_TAG);
-            BlockPos pitSpot = GrandPrixArenaLayout.toWorld(this.worldPosition.below(), 0, 1, -5, facing);
+            BlockPos pitSpot = GrandPrixArenaLayout.toWorld(this.worldPosition.below(), -2, 1, -8, facing);
             builder.teleportTo(pitSpot.getX() + 0.5, pitSpot.getY(), pitSpot.getZ() + 0.5);
             builder.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
         }
 
         // Celebration fanfare & sparkles at the Start/Finish Archway!
-        BlockPos archPos = GrandPrixArenaLayout.toWorld(this.worldPosition.below(), 0, 4, -9, facing);
+        BlockPos archPos = GrandPrixArenaLayout.toWorld(this.worldPosition.below(), -1, 5, -15, facing);
         level.playSound(null, archPos, SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 0.9F, 1.05F);
         level.sendParticles(ParticleTypes.FIREWORK, archPos.getX() + 0.5, archPos.getY() + 1.0, archPos.getZ() + 0.5,
                 28, 2.0, 1.0, 2.0, 0.12);
