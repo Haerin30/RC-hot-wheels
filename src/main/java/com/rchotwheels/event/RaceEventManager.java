@@ -4,6 +4,7 @@ import com.rchotwheels.block.RacePodiumBlockEntity;
 import com.rchotwheels.entity.CarVariant;
 import com.rchotwheels.entity.RcCarEntity;
 import com.rchotwheels.item.RcControllerItem;
+import com.rchotwheels.network.RaceHudPayload;
 import com.rchotwheels.registry.ModEntities;
 import com.rchotwheels.registry.ModVillagers;
 import com.rchotwheels.world.ArenaType;
@@ -32,6 +33,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -55,6 +57,8 @@ public final class RaceEventManager {
 
     private static final class RacerState {
         final UUID carUuid;
+        final String displayName;
+        final CarVariant variant;
         final boolean isPlayer;
         final float aiSkill;
         final float laneOffset;
@@ -63,8 +67,10 @@ public final class RaceEventManager {
         boolean finished = false;
         int finishTick = Integer.MAX_VALUE;
 
-        RacerState(UUID carUuid, boolean isPlayer, float aiSkill, float laneOffset) {
+        RacerState(UUID carUuid, String displayName, CarVariant variant, boolean isPlayer, float aiSkill, float laneOffset) {
             this.carUuid = carUuid;
+            this.displayName = displayName;
+            this.variant = variant;
             this.isPlayer = isPlayer;
             this.aiSkill = aiSkill;
             this.laneOffset = laneOffset;
@@ -78,6 +84,16 @@ public final class RaceEventManager {
             double dist = Math.hypot(carPos.x - target.x, carPos.z - target.z);
             int completedWaypoints = (this.nextWaypoint == 0) ? waypoints.size() : this.nextWaypoint;
             return (this.lap * 10_000.0) + (completedWaypoints * 200.0) - dist;
+        }
+
+        int computeCompletionPercent(int totalWaypoints) {
+            if (this.finished) {
+                return 100;
+            }
+            int wpInLap = (this.nextWaypoint == 0) ? totalWaypoints : Math.max(0, this.nextWaypoint - 1);
+            int totalSteps = TOTAL_LAPS * totalWaypoints;
+            int doneSteps = (this.lap - 1) * totalWaypoints + wpInLap;
+            return Mth.clamp((int) Math.round((doneSteps * 100.0) / Math.max(1, totalSteps)), 0, 99);
         }
     }
 
@@ -202,7 +218,11 @@ public final class RaceEventManager {
         float[] aiSkills = {0.78F, 0.85F, 0.91F};
         float[] laneOffsets = {-1.1F, 0.0F, 1.1F};
 
-        RacerState playerRacer = new RacerState(playerCar.getUUID(), true, 1.0F, 0.0F);
+        RacerState playerRacer = new RacerState(
+                playerCar.getUUID(),
+                player.getGameProfile().getName(),
+                playerCar.getVariant(),
+                true, 1.0F, 0.0F);
         List<RacerState> allRacers = new ArrayList<>(4);
         allRacers.add(playerRacer);
 
@@ -212,9 +232,10 @@ public final class RaceEventManager {
                 continue;
             }
             CarVariant rivalVariant = aiPool[i];
+            String aiLabel = formatShortName(rivalVariant);
             aiCar.setVariant(rivalVariant);
             aiCar.setAiRacer(true);
-            aiCar.setCustomName(Component.literal("AI " + formatShortName(rivalVariant)).withStyle(rivalVariant.getRarityColor()));
+            aiCar.setCustomName(Component.literal(aiLabel).withStyle(rivalVariant.getRarityColor()));
             aiCar.setCustomNameVisible(true);
 
             double back = gridOffsets[i][0];
@@ -227,16 +248,14 @@ public final class RaceEventManager {
             aiCar.placeOnStartingGrid(spawnPos, startYaw);
             aiCar.setRaceFrozen(true);
             level.addFreshEntity(aiCar);
-            allRacers.add(new RacerState(aiCar.getUUID(), false, aiSkills[i], laneOffsets[i]));
+            allRacers.add(new RacerState(aiCar.getUUID(), aiLabel, rivalVariant, false, aiSkills[i], laneOffsets[i]));
         }
 
-        ACTIVE_RACES.put(player.getUUID(), new ActiveRace(level, player.getUUID(), waypoints, checkpointRadius, playerRacer, allRacers));
+        ActiveRace newRace = new ActiveRace(level, player.getUUID(), waypoints, checkpointRadius, playerRacer, allRacers);
+        ACTIVE_RACES.put(player.getUUID(), newRace);
+        sendHudUpdate(player, newRace);
 
         level.playSound(null, organizer.blockPosition(), SoundEvents.VILLAGER_CELEBRATE, SoundSource.NEUTRAL, 0.95F, 1.1F);
-        player.displayClientMessage(
-                Component.translatable("message.rchotwheels.race_grid_ready").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD),
-                true
-        );
     }
 
     @SubscribeEvent
@@ -276,12 +295,9 @@ public final class RaceEventManager {
             if (race.countdownTicks == 60 || race.countdownTicks == 40 || race.countdownTicks == 20) {
                 int num = race.countdownTicks / 20;
                 float pitch = 0.75F + (3 - num) * 0.22F;
-                player.displayClientMessage(
-                        Component.literal("GET READY... " + num + "!").withStyle(ChatFormatting.YELLOW, ChatFormatting.BOLD),
-                        true
-                );
                 level.playSound(null, playerCar.blockPosition(), SoundEvents.NOTE_BLOCK_PLING.value(), SoundSource.PLAYERS, 0.9F, pitch);
                 level.playSound(null, player.blockPosition(), SoundEvents.NOTE_BLOCK_PLING.value(), SoundSource.PLAYERS, 0.9F, pitch);
+                sendHudUpdate(player, race);
             }
             race.countdownTicks--;
             if (race.countdownTicks == 0) {
@@ -291,12 +307,9 @@ public final class RaceEventManager {
                         c.setRaceFrozen(false);
                     }
                 }
-                player.displayClientMessage(
-                        Component.literal("GO!! GO!! GO!!").withStyle(ChatFormatting.GREEN, ChatFormatting.BOLD),
-                        true
-                );
                 level.playSound(null, playerCar.blockPosition(), SoundEvents.FIREWORK_ROCKET_LAUNCH, SoundSource.PLAYERS, 1.0F, 1.4F);
                 level.playSound(null, player.blockPosition(), SoundEvents.NOTE_BLOCK_PLING.value(), SoundSource.PLAYERS, 1.0F, 1.85F);
+                sendHudUpdate(player, race);
             }
             return true;
         }
@@ -308,6 +321,7 @@ public final class RaceEventManager {
                     Component.translatable("message.rchotwheels.race_timeout").withStyle(ChatFormatting.RED),
                     true
             );
+            PacketDistributor.sendToPlayer(player, RaceHudPayload.inactive());
             return false;
         }
 
@@ -344,23 +358,59 @@ public final class RaceEventManager {
 
         // Check if player finished all 3 laps!
         if (race.playerRacer.finished) {
+            PacketDistributor.sendToPlayer(player, RaceHudPayload.inactive());
             finishRaceWithRewards(race, player, playerCar);
             return false;
         }
 
-        // Live race telemetry on action bar every 10 ticks
-        if (race.elapsedRaceTicks % 10 == 0) {
-            int pos = computePlayerRank(race);
-            String posStr = formatOrdinal(pos) + "/" + race.allRacers.size();
-            String timeStr = formatTime(race.elapsedRaceTicks);
-            player.displayClientMessage(
-                    Component.literal("POS: " + posStr + "  |  LAP " + race.playerRacer.lap + "/" + TOTAL_LAPS + "  |  " + timeStr)
-                            .withStyle(pos == 1 ? ChatFormatting.GOLD : ChatFormatting.AQUA),
-                    true
-            );
+        // Stream crisp live leaderboard, % progress, and timer to the client's pixelated racing HUD every 3 ticks!
+        if (race.elapsedRaceTicks % 3 == 0) {
+            sendHudUpdate(player, race);
         }
 
         return true;
+    }
+
+    private static void sendHudUpdate(ServerPlayer player, ActiveRace race) {
+        RcCarEntity playerCar = getCar(race.level, race.playerRacer.carUuid);
+        Vec3 playerPos = playerCar != null ? playerCar.position() : race.waypoints.get(0);
+
+        List<RacerState> sorted = new ArrayList<>(race.allRacers);
+        sorted.sort(Comparator.comparingDouble((RacerState r) -> {
+            RcCarEntity c = getCar(race.level, r.carUuid);
+            Vec3 pos = c != null ? c.position() : race.waypoints.get(0);
+            return -r.progressScore(pos, race.waypoints);
+        }));
+
+        int playerRank = 1;
+        List<RaceHudPayload.RacerEntry> entries = new ArrayList<>(sorted.size());
+        for (int i = 0; i < sorted.size(); i++) {
+            RacerState r = sorted.get(i);
+            int rank = i + 1;
+            if (r.isPlayer) {
+                playerRank = rank;
+            }
+            int gap = 0;
+            if (!r.isPlayer) {
+                RcCarEntity c = getCar(race.level, r.carUuid);
+                if (c != null) {
+                    gap = (int) Math.round(Math.hypot(c.getX() - playerPos.x, c.getZ() - playerPos.z));
+                }
+            }
+            entries.add(new RaceHudPayload.RacerEntry(rank, r.displayName, r.variant.getId(), gap, r.isPlayer));
+        }
+
+        int pct = race.playerRacer.computeCompletionPercent(race.waypoints.size());
+        PacketDistributor.sendToPlayer(player, new RaceHudPayload(
+                true,
+                race.countdownTicks,
+                race.playerRacer.lap,
+                TOTAL_LAPS,
+                pct,
+                race.elapsedRaceTicks,
+                playerRank,
+                entries
+        ));
     }
 
     private static void driveAiCar(RcCarEntity car, RacerState racer, Vec3 wp) {
@@ -452,6 +502,7 @@ public final class RaceEventManager {
     private static void cancelRace(ServerPlayer player, ActiveRace race, boolean notify) {
         cleanupRaceEntities(race);
         ACTIVE_RACES.remove(player.getUUID());
+        PacketDistributor.sendToPlayer(player, RaceHudPayload.inactive());
         if (notify) {
             player.displayClientMessage(
                     Component.translatable("message.rchotwheels.race_cancelled").withStyle(ChatFormatting.GRAY),

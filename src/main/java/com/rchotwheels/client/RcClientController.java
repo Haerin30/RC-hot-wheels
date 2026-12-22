@@ -387,5 +387,6 @@ public final class RcClientController {
         cameraYawInitialized = false;
         hasPendingInput = false;
         CardUnboxAnimation.clear();
+        ClientRaceHudState.clear();
     }
 }
