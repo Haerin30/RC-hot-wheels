@@ -20,6 +20,7 @@ public class RcHotWheelsClient {
         modEventBus.addListener(this::registerGuiLayers);
 
         NeoForge.EVENT_BUS.register(RcClientController.class);
+        NeoForge.EVENT_BUS.register(RcSoundManager.class);
         NeoForge.EVENT_BUS.register(CardUnboxAnimation.class);
     }
 

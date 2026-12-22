@@ -11,6 +11,7 @@ import com.rchotwheels.registry.ModCreativeTabs;
 import com.rchotwheels.registry.ModDataComponents;
 import com.rchotwheels.registry.ModEntities;
 import com.rchotwheels.registry.ModItems;
+import com.rchotwheels.registry.ModSounds;
 import com.rchotwheels.registry.ModVillagers;
 import com.rchotwheels.world.ModChunkTickets;
 import com.rchotwheels.world.RcServerCameraManager;
@@ -32,6 +33,7 @@ public class RcHotWheelsMod {
         ModBlockEntities.BLOCK_ENTITY_TYPES.register(modEventBus);
         ModEntities.ENTITY_TYPES.register(modEventBus);
         ModItems.ITEMS.register(modEventBus);
+        ModSounds.SOUND_EVENTS.register(modEventBus);
         ModVillagers.POI_TYPES.register(modEventBus);
         ModVillagers.VILLAGER_PROFESSIONS.register(modEventBus);
         ModCreativeTabs.CREATIVE_MODE_TABS.register(modEventBus);
