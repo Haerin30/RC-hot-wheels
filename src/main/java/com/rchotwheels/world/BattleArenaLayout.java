@@ -76,6 +76,26 @@ public final class BattleArenaLayout {
         return out;
     }
 
+    /**
+     * Tactical hide, ambush, and flanking spots tucked behind bunkers, ruined walls,
+     * supply depots, and central fortress corridors — used by TankTacticalAi instead of looping in circles!
+     */
+    public static List<Vec3> getTacticalCoverSpots(BlockPos centerGround, Direction facing) {
+        int[][] local = {
+                {-11, -12}, { 11, -12}, {-11,  13}, { 11,  13}, // Behind the 4 sandbag bunkers
+                {  0, -13}, {  0,  14}, {-14,   1}, { 14,   1}, // Behind the 4 ruined roadblock walls
+                {-18,  -9}, { 18,  -9}, {-18,  10}, { 18,  10}, // Beside the 4 outer crate depots
+                { -3,  -3}, {  3,  -3}, { -3,   3}, {  3,   3}, // Inside central fortress ambush corners
+                { -8,  -6}, {  8,  -6}, { -8,   7}, {  8,   7}  // Mid-field flanking lanes
+        };
+        List<Vec3> out = new ArrayList<>(local.length);
+        for (int[] p : local) {
+            BlockPos bp = GrandPrixArenaLayout.toWorld(centerGround, p[0], 1, p[1], facing);
+            out.add(new Vec3(bp.getX() + 0.5, bp.getY() + 0.08, bp.getZ() + 0.5));
+        }
+        return out;
+    }
+
     public static List<GrandPrixArenaLayout.Placement> generate(BlockPos centerGround, Direction facing) {
         boolean[][] mask = getFootprintMask();
         int size = HALF_X * 2 + 1;

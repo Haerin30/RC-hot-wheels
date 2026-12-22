@@ -92,6 +92,9 @@ public class RcCarEntity extends Entity {
     private int boostPadCooldownTicks = 0;
     private int rampLaunchCooldownTicks = 0;
     private float boostEnergy = MAX_BOOST_ENERGY;
+    private int aiStuckTicks = 0;
+    private int aiReverseTicks = 0;
+    private float aiReverseSteer = 1.0F;
     private boolean wasOnGround = true;
 
     // Client-side interpolation & animation state
@@ -190,6 +193,15 @@ public class RcCarEntity extends Entity {
     }
 
     public void applyAiInput(float throttle, float steer, boolean drifting, boolean boosting) {
+        if (this.aiReverseTicks > 0) {
+            this.inputThrottle = -0.85F;
+            this.inputSteer = this.aiReverseSteer;
+            this.inputDrifting = false;
+            this.inputBoosting = false;
+            this.inputTimeoutTicks = 6;
+            this.chunkTicketGraceTicks = 40;
+            return;
+        }
         this.inputThrottle = Mth.clamp(throttle, -1.0F, 1.0F);
         this.inputSteer = Mth.clamp(steer, -1.0F, 1.0F);
         this.inputDrifting = drifting;
@@ -650,6 +662,26 @@ public class RcCarEntity extends Entity {
             if (intendedHoriz > 0.05 && actualHoriz < intendedHoriz * 0.45) {
                 this.forwardSpeed *= 0.45F;
                 this.lateralVelocity *= 0.3F;
+            }
+        }
+
+        // Smart AI unstuck & reverse-out recovery so racing NPCs & AI rivals never get stuck on walls!
+        if (this.aiRacer && !this.raceFrozen) {
+            if (this.aiReverseTicks > 0) {
+                this.aiReverseTicks--;
+            } else if (Math.abs(this.inputThrottle) > 0.12F) {
+                Vec3 moved = this.position().subtract(prevPos);
+                double actualHoriz = Math.hypot(moved.x, moved.z);
+                if (this.horizontalCollision || actualHoriz < 0.045) {
+                    this.aiStuckTicks++;
+                    if (this.aiStuckTicks >= 12) {
+                        this.aiStuckTicks = 0;
+                        this.aiReverseTicks = 18;
+                        this.aiReverseSteer = (this.inputSteer >= 0.0F) ? -0.95F : 0.95F;
+                    }
+                } else {
+                    this.aiStuckTicks = Math.max(0, this.aiStuckTicks - 2);
+                }
             }
         }
 
