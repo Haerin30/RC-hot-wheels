@@ -1,6 +1,7 @@
 package com.rchotwheels;
 
 import com.mojang.logging.LogUtils;
+import com.rchotwheels.event.BattleEventManager;
 import com.rchotwheels.event.ModVillagerBehavior;
 import com.rchotwheels.event.ModVillagerTrades;
 import com.rchotwheels.event.RaceEventManager;
@@ -44,6 +45,7 @@ public class RcHotWheelsMod {
         NeoForge.EVENT_BUS.register(ModVillagerBehavior.class);
         NeoForge.EVENT_BUS.register(RcServerCameraManager.class);
         NeoForge.EVENT_BUS.register(RaceEventManager.class);
+        NeoForge.EVENT_BUS.register(BattleEventManager.class);
     }
 
     public static ResourceLocation id(String path) {

@@ -10,7 +10,8 @@ import java.util.Locale;
 
 public enum ArenaType {
     GRAND_PRIX("grand_prix", 55, 47, 140, 34, -2, -8, -1, -15, 1, -11),
-    MEGA_CIRCUIT("mega_circuit", 101, 101, 320, 90, 0, -22, 0, -36, 2, -30);
+    MEGA_CIRCUIT("mega_circuit", 101, 101, 320, 90, 0, -22, 0, -36, 2, -30),
+    BATTLE_ARENA("battle_arena", 57, 57, 160, 42, -3, -23, 0, 0, 3, -24);
 
     private final String id;
     private final int width;
@@ -87,6 +88,9 @@ public enum ArenaType {
                     {-37.0, -29.0},
                     {-24.0, -36.0}
             };
+            case BATTLE_ARENA -> new double[][]{
+                    {-14.0, -14.0}, {14.0, -14.0}, {14.0, 14.0}, {-14.0, 14.0}
+            };
         };
 
         List<Vec3> worldPts = new ArrayList<>(local.length);
@@ -113,6 +117,12 @@ public enum ArenaType {
                     { 14, -28}, // North-East Turn 1 overlook
                     {-18,  24}, // South-West spoon curve overlook
                     { 18,  24}  // South-East parabolica overlook
+            };
+            case BATTLE_ARENA -> new int[][]{
+                    {-21, -21}, // NW Command Post
+                    { 21, -21}, // NE Command Post
+                    { 21,  21}, // SE Command Post
+                    {-21,  21}  // SW Command Post
             };
         };
 
@@ -147,6 +157,7 @@ public enum ArenaType {
         return switch (this) {
             case GRAND_PRIX -> GrandPrixArenaLayout.getFootprintMask();
             case MEGA_CIRCUIT -> MegaCircuitLayout.getFootprintMask();
+            case BATTLE_ARENA -> BattleArenaLayout.getFootprintMask();
         };
     }
 
@@ -178,6 +189,7 @@ public enum ArenaType {
         return switch (this) {
             case GRAND_PRIX -> GrandPrixArenaLayout.generate(centerGround, facing);
             case MEGA_CIRCUIT -> MegaCircuitLayout.generate(centerGround, facing);
+            case BATTLE_ARENA -> BattleArenaLayout.generate(centerGround, facing);
         };
     }
 

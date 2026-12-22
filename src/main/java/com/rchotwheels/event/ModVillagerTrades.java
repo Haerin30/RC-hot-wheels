@@ -1,6 +1,7 @@
 package com.rchotwheels.event;
 
 import com.rchotwheels.entity.CarVariant;
+import com.rchotwheels.entity.MilitaryVariant;
 import com.rchotwheels.registry.ModItems;
 import com.rchotwheels.registry.ModVillagers;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
@@ -38,7 +39,9 @@ public final class ModVillagerTrades {
         VillagerProfession prof = data.getProfession();
         boolean isDealer = prof == ModVillagers.RC_DEALER.get();
         boolean isOrganizer = prof == ModVillagers.RACE_ORGANIZER.get();
-        if (!isDealer && !isOrganizer) {
+        boolean isMilitaryDealer = prof == ModVillagers.MILITARY_DEALER.get();
+        boolean isBattleOrganizer = prof == ModVillagers.BATTLE_ORGANIZER.get();
+        if (!isDealer && !isOrganizer && !isMilitaryDealer && !isBattleOrganizer) {
             return;
         }
 
@@ -57,11 +60,93 @@ public final class ModVillagerTrades {
         offers.clear();
         if (isDealer) {
             addAllDealerOffers(offers);
-        } else {
+        } else if (isOrganizer) {
             addAllOrganizerOffers(offers);
+        } else if (isMilitaryDealer) {
+            addAllMilitaryDealerOffers(offers);
+        } else {
+            addAllBattleOrganizerOffers(offers);
         }
 
         villager.getPersistentData().putBoolean(MASTER_UNLOCK_TAG, true);
+    }
+
+    private static void addAllMilitaryDealerOffers(MerchantOffers offers) {
+        // RC Remote Controller
+        offers.add(new MerchantOffer(
+                new ItemCost(Items.EMERALD, 5),
+                new ItemStack(ModItems.RC_CONTROLLER.get(), 1),
+                6, 5, 0.05F
+        ));
+        // All 4 RC Tanks & SPAAs!
+        for (MilitaryVariant v : MilitaryVariant.values()) {
+            offers.add(new MerchantOffer(
+                    new ItemCost(Items.EMERALD, v.getTradeEmeraldCost()),
+                    new ItemStack(ModItems.getMilitaryItem(v), 1),
+                    4, 20, 0.05F
+            ));
+        }
+        // Military Battle Arena Blueprint (57x57)
+        offers.add(new MerchantOffer(
+                new ItemCost(Items.EMERALD, 16),
+                new ItemStack(ModItems.BATTLE_ARENA_BLUEPRINT.get(), 1),
+                4, 20, 0.05F
+        ));
+        // Military Camp & Cover Blocks
+        offers.add(new MerchantOffer(
+                new ItemCost(Items.EMERALD, 6),
+                new ItemStack(ModItems.MILITARY_STALL.get(), 1),
+                6, 15, 0.05F
+        ));
+        offers.add(new MerchantOffer(
+                new ItemCost(Items.EMERALD, 6),
+                new ItemStack(ModItems.BATTLE_PODIUM.get(), 1),
+                6, 15, 0.05F
+        ));
+        offers.add(new MerchantOffer(
+                new ItemCost(Items.EMERALD, 2),
+                new ItemStack(Items.SANDSTONE_WALL, 16),
+                12, 8, 0.05F
+        ));
+        offers.add(new MerchantOffer(
+                new ItemCost(Items.EMERALD, 2),
+                new ItemStack(Items.DEEPSLATE_BRICKS, 16),
+                12, 8, 0.05F
+        ));
+        // Emerald Buybacks
+        offers.add(new MerchantOffer(
+                new ItemCost(Items.IRON_INGOT, 4),
+                new ItemStack(Items.EMERALD, 1),
+                12, 8, 0.05F
+        ));
+        offers.add(new MerchantOffer(
+                new ItemCost(Items.GUNPOWDER, 6),
+                new ItemStack(Items.EMERALD, 1),
+                12, 10, 0.05F
+        ));
+    }
+
+    private static void addAllBattleOrganizerOffers(MerchantOffers offers) {
+        offers.add(new MerchantOffer(
+                new ItemCost(Items.EMERALD, 16),
+                new ItemStack(ModItems.BATTLE_ARENA_BLUEPRINT.get(), 1),
+                4, 20, 0.05F
+        ));
+        offers.add(new MerchantOffer(
+                new ItemCost(Items.EMERALD, 2),
+                new ItemStack(Items.FIREWORK_ROCKET, 8),
+                12, 5, 0.05F
+        ));
+        offers.add(new MerchantOffer(
+                new ItemCost(Items.EMERALD, 18),
+                new ItemStack(ModItems.getMilitaryItem(MilitaryVariant.ABRAMS_TANK), 1),
+                4, 20, 0.05F
+        ));
+        offers.add(new MerchantOffer(
+                new ItemCost(Items.EMERALD, 20),
+                new ItemStack(ModItems.getMilitaryItem(MilitaryVariant.GEPARD_SPAA), 1),
+                4, 20, 0.05F
+        ));
     }
 
     private static void addAllDealerOffers(MerchantOffers offers) {

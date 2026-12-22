@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "rchotwheels:block/battle_podium_front",
+    "up": "rchotwheels:block/battle_podium_top",
+    "down": "rchotwheels:block/battle_podium_side",
+    "north": "rchotwheels:block/battle_podium_front",
+    "south": "rchotwheels:block/battle_podium_side",
+    "east": "rchotwheels:block/battle_podium_side",
+    "west": "rchotwheels:block/battle_podium_side"
+  }
+}

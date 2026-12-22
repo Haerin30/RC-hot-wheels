@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "rchotwheels:block/military_stall"
+    },
+    "facing=east": {
+      "model": "rchotwheels:block/military_stall",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "rchotwheels:block/military_stall",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "rchotwheels:block/military_stall",
+      "y": 270
+    }
+  }
+}

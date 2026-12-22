@@ -3,6 +3,8 @@ package com.rchotwheels.registry;
 import com.rchotwheels.RcHotWheelsMod;
 import com.rchotwheels.entity.CardedDisplayEntity;
 import com.rchotwheels.entity.RcCarEntity;
+import com.rchotwheels.entity.RcMilitaryEntity;
+import com.rchotwheels.entity.RcShellEntity;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
@@ -30,6 +32,25 @@ public final class ModEntities {
                             .clientTrackingRange(8)
                             .updateInterval(20)
                             .build(RcHotWheelsMod.id("carded_display").toString())
+            );
+
+    public static final DeferredHolder<EntityType<?>, EntityType<RcMilitaryEntity>> RC_MILITARY =
+            ENTITY_TYPES.register("rc_military", () ->
+                    EntityType.Builder.<RcMilitaryEntity>of(RcMilitaryEntity::new, MobCategory.MISC)
+                            .sized(0.88F, 0.56F)
+                            .eyeHeight(0.42F)
+                            .clientTrackingRange(64)
+                            .updateInterval(1)
+                            .build(RcHotWheelsMod.id("rc_military").toString())
+            );
+
+    public static final DeferredHolder<EntityType<?>, EntityType<RcShellEntity>> RC_SHELL =
+            ENTITY_TYPES.register("rc_shell", () ->
+                    EntityType.Builder.<RcShellEntity>of(RcShellEntity::new, MobCategory.MISC)
+                            .sized(0.24F, 0.24F)
+                            .clientTrackingRange(48)
+                            .updateInterval(1)
+                            .build(RcHotWheelsMod.id("rc_shell").toString())
             );
 
     private ModEntities() {}

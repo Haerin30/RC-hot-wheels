@@ -77,7 +77,8 @@ public class ArenaSiteBlockEntity extends BlockEntity {
         List<Villager> villagers = level.getEntitiesOfClass(Villager.class, search,
                 v -> !v.isRemoved() && !v.isBaby()
                         && !v.getTags().contains(BUILDING_TAG)
-                        && !v.getTags().contains(RacePodiumBlockEntity.ARENA_PLAYER_TAG));
+                        && !v.getTags().contains(RacePodiumBlockEntity.ARENA_PLAYER_TAG)
+                        && !v.getTags().contains(BattlePodiumBlockEntity.BATTLE_NPC_TAG));
 
         Villager chosen = villagers.stream()
                 .min(Comparator
@@ -224,22 +225,40 @@ public class ArenaSiteBlockEntity extends BlockEntity {
             builder.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
         }
 
-        // Configure the newly built Race Control Podium with this arena's circuit data & spawn an RC Race Organizer!
+        // Configure the newly built Podium & spawn the matching Organizer (Race or Military Battle)!
         BlockPos podiumPos = GrandPrixArenaLayout.toWorld(
                 this.worldPosition.below(),
                 this.arenaType.getPodiumLocalX(), 1, this.arenaType.getPodiumLocalZ(),
                 facing);
-        if (level.getBlockEntity(podiumPos) instanceof RacePodiumBlockEntity podiumBe) {
-            podiumBe.setArenaData(this.worldPosition.below(), facing, this.arenaType);
-        }
-        Villager organizer = EntityType.VILLAGER.create(level);
-        if (organizer != null) {
-            organizer.setVillagerData(organizer.getVillagerData().setProfession(ModVillagers.RACE_ORGANIZER.get()));
-            BlockPos orgPos = podiumPos.relative(GrandPrixArenaLayout.rotateDir(Direction.SOUTH, facing));
-            organizer.moveTo(orgPos.getX() + 0.5, orgPos.getY(), orgPos.getZ() + 0.5, facing.toYRot(), 0.0F);
-            level.addFreshEntity(organizer);
-            level.sendParticles(ParticleTypes.HAPPY_VILLAGER,
-                    organizer.getX(), organizer.getY() + 1.2, organizer.getZ(), 10, 0.35, 0.4, 0.35, 0.05);
+        if (this.arenaType == ArenaType.BATTLE_ARENA) {
+            if (level.getBlockEntity(podiumPos) instanceof BattlePodiumBlockEntity battleBe) {
+                battleBe.setArenaData(this.worldPosition.below(), facing);
+            }
+            if (builder != null) {
+                builder.setVillagerData(builder.getVillagerData().setProfession(ModVillagers.MILITARY_DEALER.get()));
+            }
+            Villager organizer = EntityType.VILLAGER.create(level);
+            if (organizer != null) {
+                organizer.setVillagerData(organizer.getVillagerData().setProfession(ModVillagers.BATTLE_ORGANIZER.get()));
+                BlockPos orgPos = podiumPos.relative(GrandPrixArenaLayout.rotateDir(Direction.SOUTH, facing));
+                organizer.moveTo(orgPos.getX() + 0.5, orgPos.getY(), orgPos.getZ() + 0.5, facing.toYRot(), 0.0F);
+                level.addFreshEntity(organizer);
+                level.sendParticles(ParticleTypes.HAPPY_VILLAGER,
+                        organizer.getX(), organizer.getY() + 1.2, organizer.getZ(), 10, 0.35, 0.4, 0.35, 0.05);
+            }
+        } else {
+            if (level.getBlockEntity(podiumPos) instanceof RacePodiumBlockEntity podiumBe) {
+                podiumBe.setArenaData(this.worldPosition.below(), facing, this.arenaType);
+            }
+            Villager organizer = EntityType.VILLAGER.create(level);
+            if (organizer != null) {
+                organizer.setVillagerData(organizer.getVillagerData().setProfession(ModVillagers.RACE_ORGANIZER.get()));
+                BlockPos orgPos = podiumPos.relative(GrandPrixArenaLayout.rotateDir(Direction.SOUTH, facing));
+                organizer.moveTo(orgPos.getX() + 0.5, orgPos.getY(), orgPos.getZ() + 0.5, facing.toYRot(), 0.0F);
+                level.addFreshEntity(organizer);
+                level.sendParticles(ParticleTypes.HAPPY_VILLAGER,
+                        organizer.getX(), organizer.getY() + 1.2, organizer.getZ(), 10, 0.35, 0.4, 0.35, 0.05);
+            }
         }
 
         // Celebration fanfare & sparkles at the Start/Finish Archway!

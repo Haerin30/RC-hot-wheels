@@ -246,11 +246,14 @@ public class ArenaBlueprintConfirmScreen extends Screen {
         int y0 = this.panelTop;
 
         // Header title & arena scale
-        Component header = (this.arenaType == ArenaType.MEGA_CIRCUIT)
-                ? Component.translatable("screen.rchotwheels.arena_confirm.header_mega")
-                        .withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD)
-                : Component.translatable("screen.rchotwheels.arena_confirm.header_gp")
-                        .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD);
+        Component header = switch (this.arenaType) {
+            case MEGA_CIRCUIT -> Component.translatable("screen.rchotwheels.arena_confirm.header_mega")
+                    .withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD);
+            case BATTLE_ARENA -> Component.translatable("screen.rchotwheels.arena_confirm.header_battle")
+                    .withStyle(ChatFormatting.GREEN, ChatFormatting.BOLD);
+            default -> Component.translatable("screen.rchotwheels.arena_confirm.header_gp")
+                    .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD);
+        };
         graphics.drawCenteredString(this.font, header, centerX, y0 + 11, 0xFFFFFF);
 
         // Risk status badge text

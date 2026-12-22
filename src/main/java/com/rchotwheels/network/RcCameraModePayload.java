@@ -2,6 +2,7 @@ package com.rchotwheels.network;
 
 import com.rchotwheels.RcHotWheelsMod;
 import com.rchotwheels.entity.RcCarEntity;
+import com.rchotwheels.entity.RcMilitaryEntity;
 import com.rchotwheels.world.RcServerCameraManager;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -36,8 +37,8 @@ public record RcCameraModePayload(boolean enabled, int carEntityId) implements C
                 return;
             }
             Entity entity = player.level().getEntity(payload.carEntityId());
-            if (entity instanceof RcCarEntity car && !car.isRemoved()) {
-                RcServerCameraManager.setCameraCar(player, car);
+            if ((entity instanceof RcCarEntity || entity instanceof RcMilitaryEntity) && !entity.isRemoved()) {
+                RcServerCameraManager.setCameraEntity(player, entity);
             } else {
                 RcServerCameraManager.clearCamera(player);
             }

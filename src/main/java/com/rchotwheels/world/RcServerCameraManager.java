@@ -1,6 +1,7 @@
 package com.rchotwheels.world;
 
 import com.rchotwheels.entity.RcCarEntity;
+import com.rchotwheels.entity.RcMilitaryEntity;
 import com.rchotwheels.mixin.ChunkMapAccessor;
 import net.minecraft.server.level.ChunkMap;
 import net.minecraft.server.level.ServerLevel;
@@ -44,7 +45,11 @@ public final class RcServerCameraManager {
     private RcServerCameraManager() {}
 
     public static void setCameraCar(ServerPlayer player, @Nullable RcCarEntity car) {
-        if (car == null || car.isRemoved() || car.level() != player.level()) {
+        setCameraEntity(player, car);
+    }
+
+    public static void setCameraEntity(ServerPlayer player, @Nullable Entity vehicle) {
+        if (vehicle == null || vehicle.isRemoved() || vehicle.level() != player.level()) {
             clearCamera(player);
             return;
         }
@@ -52,7 +57,7 @@ public final class RcServerCameraManager {
         Vec3 anchor = existing != null ? existing.anchorPos : player.position();
         boolean prevNoGrav = existing != null ? existing.prevNoGravity : player.isNoGravity();
 
-        SESSIONS.put(player.getUUID(), new CameraSession(car.getUUID(), anchor, prevNoGrav));
+        SESSIONS.put(player.getUUID(), new CameraSession(vehicle.getUUID(), anchor, prevNoGrav));
         player.setNoGravity(true);
         player.setDeltaMovement(Vec3.ZERO);
         player.fallDistance = 0.0F;
@@ -75,30 +80,35 @@ public final class RcServerCameraManager {
     }
 
     public static boolean isUsingRcCamera(ServerPlayer player) {
-        return getActiveCameraCar(player) != null;
+        return getActiveCameraEntity(player) != null;
     }
 
     public static @Nullable RcCarEntity getActiveCameraCar(ServerPlayer player) {
+        Entity e = getActiveCameraEntity(player);
+        return (e instanceof RcCarEntity car) ? car : null;
+    }
+
+    public static @Nullable Entity getActiveCameraEntity(ServerPlayer player) {
         CameraSession session = SESSIONS.get(player.getUUID());
         if (session == null || session.ending || !(player.level() instanceof ServerLevel serverLevel)) {
             return null;
         }
         Entity entity = serverLevel.getEntity(session.carUuid);
-        if (entity instanceof RcCarEntity car && !car.isRemoved()) {
-            return car;
+        if ((entity instanceof RcCarEntity || entity instanceof RcMilitaryEntity) && !entity.isRemoved()) {
+            return entity;
         }
         clearCamera(player);
         return null;
     }
 
     public static ChunkPos getCameraChunkPos(ServerPlayer player) {
-        RcCarEntity car = getActiveCameraCar(player);
-        return car != null ? car.chunkPosition() : player.chunkPosition();
+        Entity v = getActiveCameraEntity(player);
+        return v != null ? v.chunkPosition() : player.chunkPosition();
     }
 
     public static Vec3 getCameraPosition(ServerPlayer player) {
-        RcCarEntity car = getActiveCameraCar(player);
-        return car != null ? car.position() : player.position();
+        Entity v = getActiveCameraEntity(player);
+        return v != null ? v.position() : player.position();
     }
 
     public static void refreshPlayerTracking(ServerPlayer player) {

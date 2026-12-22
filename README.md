@@ -4,6 +4,14 @@ Drive miniature RC Hot Wheels cars around your Minecraft 1.21.1 world with arcad
 
 ## Features
 
+- **RC Military Expansion (Tanks, SPAAs, 4-Life Combat & Battle Arena)**:
+  - **4 Playable RC Military Vehicles (4 Lives Each — `♥♥♥♥`)**:
+    - **RC M1A2 Abrams Tank** & **RC Tiger I Heavy Tank**: Heavy tracked tanks firing explosive AP tank shells (1 full life per hit, zero block griefing, turret recoil & smoke!).
+    - **RC Gepard Twin-35mm SPAA** & **RC ZSU-23-4 Shilka Quad-SPAA**: Rapid-fire anti-air autocannon vehicles with spinning radar dishes firing fast AA tracer bursts (2 hits = 1 full life).
+  - **RC Controller Combat Controls**: Pair any Tank or SPAA with your **RC Remote Controller** — `WASD` tank-pivot driving, **`Space` or `Left-Click`** to fire, `Shift` overdrive, `V` / Right-Click Follow Camera, `R` recall.
+  - **RC Military Supply Stall & Battle Command Podium**: Assign **RC Military Dealer** (all Master trades unlocked + 5–10 min auto-restock + zombie self-defense) and **RC Battle Organizer** villagers!
+  - **Military Battleground Blueprint (`57×57`)**: Includes footprint validation popup; villager builds a fortified octagonal tank battleground with sandbag bunkers, central drive-through ruins, watchtower floodlights, Military Stall, Battle Podium, and **4 ambient Villager Military NPCs** (`Sgt. Rex`, `Cpl. Nova`, `Lt. Vance`, `Pvt. Kira`) actively fighting mock tank battles!
+  - **Live Multiplayer Battle Lobby & Events**: Right-click the **RC Battle Organizer** to choose **Tank Skirmish (vs AI)**, **Multiplayer PvP (2–8 players)**, or **Solo Survival (1v3 AI)** — 4 lives each, live battle HUD, fireworks, Emerald prizes, and Bronze / Gold / Diamond Trophies!
 - **22 Collectible RC Hot Wheels Castings (9 Distinct 3D Body Silhouettes)**:
   - **Common (5)**: **Flame Runner**, **Honda Civic Type R**, **Ford Mustang GT**, **Chevy Camaro SS**, **Subaru WRX STI**.
   - **Rare (7)**: **McLaren P1**, **Porsche 911 GT3**, **Nissan Skyline GT-R R34**, **Toyota Supra MK4**, **Mazda RX-7 FD**, **Dodge Challenger Hellcat**, **Audi R8 V10**.
@@ -76,7 +84,7 @@ Requires **Java 21** (automatically provisioned via Gradle toolchains if needed)
 ./gradlew build
 ```
 
-The compiled mod JAR will be output to `build/libs/rchotwheels-1.19.0.jar`.
+The compiled mod JAR will be output to `build/libs/rchotwheels-2.0.0.jar`.
 
 To test directly in a dev client:
 
