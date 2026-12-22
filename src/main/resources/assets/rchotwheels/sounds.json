@@ -1,0 +1,38 @@
+{
+  "rc_engine_loop": {
+    "subtitle": "subtitles.rchotwheels.rc_engine",
+    "sounds": [
+      {
+        "name": "rchotwheels:rc_engine_loop",
+        "stream": false
+      }
+    ]
+  },
+  "rc_drift_loop": {
+    "subtitle": "subtitles.rchotwheels.rc_drift",
+    "sounds": [
+      {
+        "name": "rchotwheels:rc_drift_loop",
+        "stream": false
+      }
+    ]
+  },
+  "rc_boost_loop": {
+    "subtitle": "subtitles.rchotwheels.rc_boost",
+    "sounds": [
+      {
+        "name": "rchotwheels:rc_boost_loop",
+        "stream": false
+      }
+    ]
+  },
+  "rc_turbo_pop": {
+    "subtitle": "subtitles.rchotwheels.rc_turbo_pop",
+    "sounds": [
+      {
+        "name": "rchotwheels:rc_turbo_pop",
+        "stream": false
+      }
+    ]
+  }
+}

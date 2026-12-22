@@ -4,6 +4,7 @@ import com.rchotwheels.block.TrackBoostPadBlock;
 import com.rchotwheels.block.TrackRampBlock;
 import com.rchotwheels.item.RcControllerItem;
 import com.rchotwheels.registry.ModBlocks;
+import com.rchotwheels.registry.ModSounds;
 import com.rchotwheels.world.ModChunkTickets;
 import com.rchotwheels.world.RcServerCameraManager;
 import net.minecraft.core.BlockPos;
@@ -428,7 +429,7 @@ public class RcCarEntity extends Entity {
                 }
             }
             this.level().playSound(null, this.getX(), this.getY(), this.getZ(),
-                    SoundEvents.FIREWORK_ROCKET_LAUNCH, SoundSource.BLOCKS, 0.7F, 1.45F);
+                    ModSounds.RC_TURBO_POP.get(), SoundSource.NEUTRAL, 0.72F, 1.08F + this.random.nextFloat() * 0.12F);
             if (this.level() instanceof ServerLevel sl) {
                 sl.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, this.getX(), this.getY() + 0.2, this.getZ(),
                         12, 0.25, 0.1, 0.25, 0.06);
@@ -465,7 +466,7 @@ public class RcCarEntity extends Entity {
                 this.miniTurboTicks = this.driftCharge >= 0.95F ? 22 : 13;
                 this.forwardSpeed = Math.min(variantBoostMax, this.forwardSpeed + 0.24F);
                 this.level().playSound(null, this.getX(), this.getY(), this.getZ(),
-                        SoundEvents.FIREWORK_ROCKET_LAUNCH, SoundSource.NEUTRAL, 0.45F, 1.55F);
+                        ModSounds.RC_TURBO_POP.get(), SoundSource.NEUTRAL, 0.58F, 1.15F + this.driftCharge * 0.15F);
             }
             this.driftCharge = 0.0F;
             this.driftDirection = 0;
@@ -664,17 +665,8 @@ public class RcCarEntity extends Entity {
         }
         this.wasOnGround = this.onGround();
 
-        if (activelyBoosting && this.tickCount % 4 == 0) {
-            this.level().playSound(null, this.getX(), this.getY(), this.getZ(),
-                    SoundEvents.BLAZE_SHOOT, SoundSource.NEUTRAL, 0.16F, 1.7F + this.random.nextFloat() * 0.25F);
-        } else if (activelyDrifting && this.tickCount % 5 == 0) {
-            this.level().playSound(null, this.getX(), this.getY(), this.getZ(),
-                    SoundEvents.SAND_STEP, SoundSource.NEUTRAL, 0.35F, 1.55F + this.driftCharge * 0.35F);
-        } else if (Math.abs(this.forwardSpeed) > 0.12F && this.tickCount % 6 == 0) {
-            float pitch = 0.9F + (Math.abs(this.forwardSpeed) / variantBoostMax) * 1.1F;
-            this.level().playSound(null, this.getX(), this.getY(), this.getZ(),
-                    SoundEvents.MINECART_RIDING, SoundSource.NEUTRAL, 0.08F, pitch);
-        }
+        // Continuous realistic engine RPM, tire drift screech, and nitro boost audio
+        // are driven client-side by RcSoundManager (no more minecart/sand/blaze tick spam!).
 
         this.entityData.set(DATA_SPEED, this.forwardSpeed);
         this.entityData.set(DATA_STEER_ANGLE, this.steerAngle);

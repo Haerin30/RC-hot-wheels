@@ -39,10 +39,11 @@ Drive miniature RC Hot Wheels cars around your Minecraft 1.21.1 world with arcad
 - **RC Hot Wheels Stall & Villager Dealer**:
   - Craft and place an **RC Hot Wheels Stall** near an unemployed villager to assign them the **RC Hot Wheels Dealer** profession (dealers stay close to their stall so they are always easy to find, and both Dealers and Race Organizers actively defend themselves against attacking zombies!).
   - Trade **Emeralds** across 5 tiers (Novice → Master) for Carded RC packs (Flame Runner, McLaren, Porsche, Lamborghini, Formula 1, and Bugatti), remote controllers, track/drift supplies, and extra stalls.
-- **Arcade Driving, Drifting & Turbo Boost**:
+- **Arcade Driving, Drifting, Turbo Boost & Realistic RC Audio**:
   - Smooth acceleration, braking, reverse, slab/stair climbing, and jump pitch.
   - Hold `Space` while turning at speed to drift, build boost energy, and charge a **Mini-Turbo** burst (orange → blue sparks).
   - Hold `Shift` or `Ctrl` to fire the turbo boost with dual exhaust flame particles.
+  - **Custom Realistic RC Car Audio**: Continuous 3D looping hybrid brushless-motor & miniature exhaust engine sound with simulated **6-speed gear-shift RPM pitch**, per-casting engine tone (deep V8 Flame Runner → high-revving Formula 1 scream), smooth rubber tire drift screech, pressurized nitro/turbo spool whoosh, and crisp exhaust backfire pops!
 - **Handheld RC Remote Controller**:
   - Right-click any RC car to pair (placing a car also auto-pairs with an unpaired controller in your inventory).
   - Hold the paired controller to drive while your player stands still; switch hotbar slots to walk normally again.
@@ -75,7 +76,7 @@ Requires **Java 21** (automatically provisioned via Gradle toolchains if needed)
 ./gradlew build
 ```
 
-The compiled mod JAR will be output to `build/libs/rchotwheels-1.15.0.jar`.
+The compiled mod JAR will be output to `build/libs/rchotwheels-1.16.0.jar`.
 
 To test directly in a dev client:
 
