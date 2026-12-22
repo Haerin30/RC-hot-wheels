@@ -1,6 +1,7 @@
 package com.rchotwheels.client;
 
 import com.rchotwheels.entity.RcCarEntity;
+import com.rchotwheels.entity.RcMilitaryEntity;
 import com.rchotwheels.item.RcControllerItem;
 import com.rchotwheels.network.RcCameraModePayload;
 import com.rchotwheels.network.RcInputPayload;
@@ -32,6 +33,7 @@ import java.util.UUID;
 
 public final class RcClientController {
     private static @Nullable RcCarEntity activeCar = null;
+    private static @Nullable RcMilitaryEntity activeMilitary = null;
     private static int lastControlledEntityId = -1;
 
     private static float pendingThrottle = 0.0F;
@@ -58,8 +60,16 @@ public final class RcClientController {
         return activeCar;
     }
 
+    public static @Nullable RcMilitaryEntity getActiveMilitary() {
+        return activeMilitary;
+    }
+
+    public static @Nullable Entity getActiveVehicle() {
+        return activeCar != null ? activeCar : activeMilitary;
+    }
+
     public static boolean isRcCameraEnabled() {
-        return rcCameraEnabled && activeCar != null;
+        return rcCameraEnabled && getActiveVehicle() != null;
     }
 
     private static ItemStack getHeldController(Player player) {
@@ -79,13 +89,14 @@ public final class RcClientController {
             rcCameraEnabled = false;
             return;
         }
-        if (enable && activeCar != null && !activeCar.isRemoved()) {
+        Entity activeVeh = getActiveVehicle();
+        if (enable && activeVeh != null && !activeVeh.isRemoved()) {
             if (!rcCameraEnabled) {
                 savedCameraType = mc.options.getCameraType();
                 clientAnchorPos = mc.player.position();
                 exitFloorWaitTicks = 0;
-                smoothCamYaw = activeCar.getYRot();
-                smoothCamDistance = 2.4F;
+                smoothCamYaw = activeVeh.getYRot();
+                smoothCamDistance = 2.6F;
                 smoothBoostFov = 0.0F;
                 cameraYawInitialized = true;
                 long now = System.nanoTime();
@@ -94,9 +105,9 @@ public final class RcClientController {
                 lastFovFrameNanos = now;
             }
             rcCameraEnabled = true;
-            mc.setCameraEntity(activeCar);
+            mc.setCameraEntity(activeVeh);
             mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
-            PacketDistributor.sendToServer(new RcCameraModePayload(true, activeCar.getId()));
+            PacketDistributor.sendToServer(new RcCameraModePayload(true, activeVeh.getId()));
             if (notify) {
                 mc.player.displayClientMessage(
                         Component.translatable("message.rchotwheels.camera_on").withStyle(ChatFormatting.AQUA),
@@ -104,7 +115,7 @@ public final class RcClientController {
                 );
             }
         } else {
-            if (rcCameraEnabled || mc.getCameraEntity() instanceof RcCarEntity) {
+            if (rcCameraEnabled || mc.getCameraEntity() instanceof RcCarEntity || mc.getCameraEntity() instanceof RcMilitaryEntity) {
                 rcCameraEnabled = false;
                 cameraYawInitialized = false;
                 exitFloorWaitTicks = 25; // Keep local player safely frozen until standing floor chunk finishes streaming back!
@@ -125,14 +136,15 @@ public final class RcClientController {
         }
     }
 
-    private static @Nullable RcCarEntity findClientLinkedCar(ClientLevel level, ItemStack controller) {
+    private static @Nullable Entity findClientLinkedVehicle(ClientLevel level, ItemStack controller) {
         UUID linked = RcControllerItem.getLinkedCarUuid(controller);
         if (linked == null) {
             return null;
         }
         for (Entity entity : level.entitiesForRendering()) {
-            if (entity instanceof RcCarEntity car && !car.isRemoved() && linked.equals(car.getUUID())) {
-                return car;
+            if ((entity instanceof RcCarEntity || entity instanceof RcMilitaryEntity)
+                    && !entity.isRemoved() && linked.equals(entity.getUUID())) {
+                return entity;
             }
         }
         return null;
@@ -152,9 +164,14 @@ public final class RcClientController {
         if (!(stack.getItem() instanceof RcControllerItem)) {
             return;
         }
-        RcCarEntity linked = findClientLinkedCar(clientLevel, stack);
-        if (linked != null) {
-            activeCar = linked;
+        Entity linked = findClientLinkedVehicle(clientLevel, stack);
+        if (linked instanceof RcCarEntity car) {
+            activeCar = car;
+            activeMilitary = null;
+            setRcCamera(mc, !rcCameraEnabled, true);
+        } else if (linked instanceof RcMilitaryEntity mil) {
+            activeCar = null;
+            activeMilitary = mil;
             setRcCamera(mc, !rcCameraEnabled, true);
         }
     }
@@ -171,17 +188,23 @@ public final class RcClientController {
         if (controller.isEmpty()) {
             return;
         }
-        RcCarEntity car = findClientLinkedCar(mc.level, controller);
-        if (car == null) {
+        Entity veh = findClientLinkedVehicle(mc.level, controller);
+        if (veh == null) {
             return;
         }
 
-        activeCar = car;
+        if (veh instanceof RcCarEntity car) {
+            activeCar = car;
+            activeMilitary = null;
+        } else if (veh instanceof RcMilitaryEntity mil) {
+            activeCar = null;
+            activeMilitary = mil;
+        }
         Input input = event.getInput();
 
         pendingThrottle = input.forwardImpulse;
         pendingSteer = -input.leftImpulse; // D (-1 leftImpulse) -> +1 steer (turn right)
-        pendingDrifting = input.jumping;
+        pendingDrifting = input.jumping || (veh instanceof RcMilitaryEntity && mc.options.keyAttack.isDown());
         pendingBoosting = input.shiftKeyDown || mc.options.keySprint.isDown();
         hasPendingInput = true;
 
@@ -217,7 +240,7 @@ public final class RcClientController {
             }
         }
 
-        RcCarEntity linked = controller.isEmpty() ? null : findClientLinkedCar(mc.level, controller);
+        Entity linked = controller.isEmpty() ? null : findClientLinkedVehicle(mc.level, controller);
 
         if (linked == null || linked.isRemoved() || mc.player.isDeadOrDying()) {
             if (lastControlledEntityId != -1) {
@@ -225,14 +248,21 @@ public final class RcClientController {
                 lastControlledEntityId = -1;
             }
             activeCar = null;
+            activeMilitary = null;
             hasPendingInput = false;
-            if (rcCameraEnabled || mc.getCameraEntity() instanceof RcCarEntity) {
+            if (rcCameraEnabled || mc.getCameraEntity() instanceof RcCarEntity || mc.getCameraEntity() instanceof RcMilitaryEntity) {
                 setRcCamera(mc, false, false);
             }
             return;
         }
 
-        activeCar = linked;
+        if (linked instanceof RcCarEntity car) {
+            activeCar = car;
+            activeMilitary = null;
+        } else if (linked instanceof RcMilitaryEntity mil) {
+            activeCar = null;
+            activeMilitary = mil;
+        }
 
         // Handle toggle camera keybind (V)
         while (ModKeyMappings.TOGGLE_RC_CAMERA.consumeClick()) {
@@ -241,8 +271,8 @@ public final class RcClientController {
 
         // Keep chase camera locked if user switched camera perspective externally
         if (rcCameraEnabled) {
-            if (mc.getCameraEntity() != activeCar) {
-                mc.setCameraEntity(activeCar);
+            if (mc.getCameraEntity() != linked) {
+                mc.setCameraEntity(linked);
             }
             if (mc.options.getCameraType() != CameraType.THIRD_PERSON_BACK) {
                 mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
@@ -252,13 +282,13 @@ public final class RcClientController {
         // Send control packet to server
         if (mc.screen == null && hasPendingInput) {
             PacketDistributor.sendToServer(new RcInputPayload(
-                    activeCar.getId(),
+                    linked.getId(),
                     pendingThrottle,
                     pendingSteer,
                     pendingDrifting,
                     pendingBoosting
             ));
-            lastControlledEntityId = activeCar.getId();
+            lastControlledEntityId = linked.getId();
             hasPendingInput = false;
         } else if (mc.screen != null && lastControlledEntityId != -1) {
             PacketDistributor.sendToServer(new RcInputPayload(lastControlledEntityId, 0.0F, 0.0F, false, false));
@@ -268,12 +298,13 @@ public final class RcClientController {
     @SubscribeEvent
     public static void onComputeCameraAngles(ViewportEvent.ComputeCameraAngles event) {
         Minecraft mc = Minecraft.getInstance();
-        if (!rcCameraEnabled || !(mc.getCameraEntity() instanceof RcCarEntity car)) {
+        Entity camEnt = mc.getCameraEntity();
+        if (!rcCameraEnabled || !(camEnt instanceof RcCarEntity || camEnt instanceof RcMilitaryEntity)) {
             return;
         }
 
         float partialTick = (float) event.getPartialTick();
-        float targetYaw = Mth.rotLerp(partialTick, car.yRotO, car.getYRot());
+        float targetYaw = Mth.rotLerp(partialTick, camEnt.yRotO, camEnt.getYRot());
 
         long now = System.nanoTime();
         float dt = lastCamFrameNanos == 0L ? 0.016F : Mth.clamp((now - lastCamFrameNanos) / 1_000_000_000.0F, 0.001F, 0.1F);
@@ -283,14 +314,15 @@ public final class RcClientController {
             smoothCamYaw = targetYaw;
             cameraYawInitialized = true;
         } else {
-            // Frame-rate independent chase-cam yaw lag so drifting reveals the car's side profile cleanly!
             float alpha = 1.0F - (float) Math.exp(-8.5 * dt);
             float delta = Mth.wrapDegrees(targetYaw - smoothCamYaw);
             smoothCamYaw = Mth.wrapDegrees(smoothCamYaw + delta * alpha);
         }
 
-        float carPitch = Mth.lerp(partialTick, car.xRotO, car.getXRot());
-        float driftAngle = Mth.lerp(partialTick, car.prevDriftAngle, car.getSyncedDriftAngle());
+        float carPitch = Mth.lerp(partialTick, camEnt.xRotO, camEnt.getXRot());
+        float driftAngle = (camEnt instanceof RcCarEntity car)
+                ? Mth.lerp(partialTick, car.prevDriftAngle, car.getSyncedDriftAngle())
+                : 0.0F;
 
         event.setYaw(smoothCamYaw);
         event.setPitch(16.0F + Mth.clamp(carPitch * 0.25F, -8.0F, 8.0F));
@@ -300,14 +332,17 @@ public final class RcClientController {
     @SubscribeEvent
     public static void onDetachedCameraDistance(CalculateDetachedCameraDistanceEvent event) {
         Minecraft mc = Minecraft.getInstance();
-        if (!rcCameraEnabled || !(mc.getCameraEntity() instanceof RcCarEntity car)) {
+        Entity camEnt = mc.getCameraEntity();
+        if (!rcCameraEnabled || !(camEnt instanceof RcCarEntity || camEnt instanceof RcMilitaryEntity)) {
             return;
         }
         long now = System.nanoTime();
         float dt = lastDistFrameNanos == 0L ? 0.016F : Mth.clamp((now - lastDistFrameNanos) / 1_000_000_000.0F, 0.001F, 0.1F);
         lastDistFrameNanos = now;
 
-        float targetDist = car.isBoosting() ? 2.8F : 2.35F;
+        boolean boosting = (camEnt instanceof RcCarEntity c && c.isBoosting()) || (camEnt instanceof RcMilitaryEntity m && m.isBoosting());
+        float baseDist = (camEnt instanceof RcMilitaryEntity) ? 3.0F : 2.35F;
+        float targetDist = boosting ? (baseDist + 0.45F) : baseDist;
         float alpha = 1.0F - (float) Math.exp(-6.0 * dt);
         smoothCamDistance = Mth.lerp(alpha, smoothCamDistance, targetDist);
         event.setDistance(smoothCamDistance);
@@ -380,6 +415,7 @@ public final class RcClientController {
 
     private static void resetState() {
         activeCar = null;
+        activeMilitary = null;
         lastControlledEntityId = -1;
         rcCameraEnabled = false;
         clientAnchorPos = null;
@@ -388,5 +424,6 @@ public final class RcClientController {
         hasPendingInput = false;
         CardUnboxAnimation.clear();
         ClientRaceHudState.clear();
+        ClientBattleHudState.clear();
     }
 }

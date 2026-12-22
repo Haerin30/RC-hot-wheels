@@ -2,6 +2,7 @@ package com.rchotwheels.network;
 
 import com.rchotwheels.RcHotWheelsMod;
 import com.rchotwheels.entity.RcCarEntity;
+import com.rchotwheels.entity.RcMilitaryEntity;
 import com.rchotwheels.item.RcControllerItem;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -45,27 +46,39 @@ public record RcInputPayload(
                 return;
             }
             Entity target = player.level().getEntity(payload.carEntityId());
-            if (!(target instanceof RcCarEntity car) || car.isRemoved()) {
-                return;
-            }
-
-            if (car.distanceToSqr(player) > RcCarEntity.MAX_CONTROL_RANGE * RcCarEntity.MAX_CONTROL_RANGE) {
-                car.clearDriverInput();
-                return;
-            }
-
-            boolean isZeroInput = payload.throttle() == 0.0F
-                    && payload.steer() == 0.0F
-                    && !payload.drifting()
-                    && !payload.boosting();
-
-            if (isZeroInput) {
-                car.clearDriverInput();
-                return;
-            }
-
-            if (isHoldingPairedController(player, car.getUUID())) {
-                car.applyDriverInput(player, payload.throttle(), payload.steer(), payload.drifting(), payload.boosting());
+            if (target instanceof RcCarEntity car && !car.isRemoved()) {
+                if (car.distanceToSqr(player) > RcCarEntity.MAX_CONTROL_RANGE * RcCarEntity.MAX_CONTROL_RANGE) {
+                    car.clearDriverInput();
+                    return;
+                }
+                boolean isZeroInput = payload.throttle() == 0.0F
+                        && payload.steer() == 0.0F
+                        && !payload.drifting()
+                        && !payload.boosting();
+                if (isZeroInput) {
+                    car.clearDriverInput();
+                    return;
+                }
+                if (isHoldingPairedController(player, car.getUUID())) {
+                    car.applyDriverInput(player, payload.throttle(), payload.steer(), payload.drifting(), payload.boosting());
+                }
+            } else if (target instanceof RcMilitaryEntity mil && !mil.isRemoved()) {
+                if (mil.distanceToSqr(player) > RcMilitaryEntity.MAX_CONTROL_RANGE * RcMilitaryEntity.MAX_CONTROL_RANGE) {
+                    mil.clearDriverInput();
+                    return;
+                }
+                boolean isZeroInput = payload.throttle() == 0.0F
+                        && payload.steer() == 0.0F
+                        && !payload.drifting()
+                        && !payload.boosting();
+                if (isZeroInput) {
+                    mil.clearDriverInput();
+                    return;
+                }
+                if (isHoldingPairedController(player, mil.getUUID())) {
+                    // For RC Military vehicles, Space (drifting slot) = FIRE WEAPON!
+                    mil.applyDriverInput(player, payload.throttle(), payload.steer(), payload.drifting(), payload.boosting());
+                }
             }
         });
     }

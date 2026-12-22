@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "rchotwheels:block/military_stall_front",
+    "up": "rchotwheels:block/military_stall_top",
+    "down": "rchotwheels:block/military_stall_side",
+    "north": "rchotwheels:block/military_stall_front",
+    "south": "rchotwheels:block/military_stall_side",
+    "east": "rchotwheels:block/military_stall_side",
+    "west": "rchotwheels:block/military_stall_side"
+  }
+}

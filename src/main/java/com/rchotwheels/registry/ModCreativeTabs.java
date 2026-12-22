@@ -2,6 +2,7 @@ package com.rchotwheels.registry;
 
 import com.rchotwheels.RcHotWheelsMod;
 import com.rchotwheels.entity.CarVariant;
+import com.rchotwheels.entity.MilitaryVariant;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTab;
@@ -20,6 +21,8 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.RC_CONTROLLER.get());
                         output.accept(ModItems.RC_STALL.get());
                         output.accept(ModItems.RACE_PODIUM.get());
+                        output.accept(ModItems.MILITARY_STALL.get());
+                        output.accept(ModItems.BATTLE_PODIUM.get());
                         output.accept(ModItems.RC_GLASS_CASE.get());
                         output.accept(ModItems.HOTWHEELS_TRACK.get());
                         output.accept(ModItems.TRACK_BOOST_PAD.get());
@@ -27,10 +30,14 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.ASPHALT_ROAD.get());
                         output.accept(ModItems.ARENA_BLUEPRINT.get());
                         output.accept(ModItems.MEGA_ARENA_BLUEPRINT.get());
+                        output.accept(ModItems.BATTLE_ARENA_BLUEPRINT.get());
                         output.accept(ModItems.BRONZE_TROPHY.get());
                         output.accept(ModItems.GOLD_TROPHY.get());
                         output.accept(ModItems.DIAMOND_TROPHY.get());
                         output.accept(ModItems.MYSTERY_CARD_PACK.get());
+                        for (MilitaryVariant variant : MilitaryVariant.values()) {
+                            output.accept(ModItems.getMilitaryItem(variant));
+                        }
                         for (CarVariant variant : CarVariant.values()) {
                             output.accept(ModItems.getCardedItem(variant));
                         }

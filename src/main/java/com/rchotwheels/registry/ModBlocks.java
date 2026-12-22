@@ -3,7 +3,9 @@ package com.rchotwheels.registry;
 import com.rchotwheels.RcHotWheelsMod;
 import com.rchotwheels.block.ArenaSiteBlock;
 import com.rchotwheels.block.AsphaltRoadBlock;
+import com.rchotwheels.block.BattlePodiumBlock;
 import com.rchotwheels.block.HotWheelsTrackBlock;
+import com.rchotwheels.block.MilitaryStallBlock;
 import com.rchotwheels.block.RacePodiumBlock;
 import com.rchotwheels.block.RcGlassCaseBlock;
 import com.rchotwheels.block.RcStallBlock;
@@ -90,6 +92,25 @@ public final class ModBlocks {
                     .mapColor(MapColor.COLOR_BLACK)
                     .strength(2.5F)
                     .sound(SoundType.WOOD)
+                    .lightLevel(state -> 6)
+                    .noOcclusion())
+    );
+
+    public static final DeferredBlock<MilitaryStallBlock> MILITARY_STALL = BLOCKS.register(
+            "military_stall",
+            () -> new MilitaryStallBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_GREEN)
+                    .strength(2.5F)
+                    .sound(SoundType.METAL)
+                    .noOcclusion())
+    );
+
+    public static final DeferredBlock<BattlePodiumBlock> BATTLE_PODIUM = BLOCKS.register(
+            "battle_podium",
+            () -> new BattlePodiumBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_GREEN)
+                    .strength(2.5F)
+                    .sound(SoundType.METAL)
                     .lightLevel(state -> 6)
                     .noOcclusion())
     );

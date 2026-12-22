@@ -2,11 +2,13 @@ package com.rchotwheels.registry;
 
 import com.rchotwheels.RcHotWheelsMod;
 import com.rchotwheels.entity.CarVariant;
+import com.rchotwheels.entity.MilitaryVariant;
 import com.rchotwheels.item.ArenaBlueprintItem;
 import com.rchotwheels.item.CardedCarItem;
 import com.rchotwheels.item.MysteryCardItem;
 import com.rchotwheels.item.RcCarItem;
 import com.rchotwheels.item.RcControllerItem;
+import com.rchotwheels.item.RcMilitaryItem;
 import com.rchotwheels.item.TrophyBlockItem;
 import com.rchotwheels.world.ArenaType;
 import net.minecraft.ChatFormatting;
@@ -23,6 +25,7 @@ public final class ModItems {
 
     public static final Map<CarVariant, DeferredItem<RcCarItem>> CAR_ITEMS = new EnumMap<>(CarVariant.class);
     public static final Map<CarVariant, DeferredItem<CardedCarItem>> CARDED_ITEMS = new EnumMap<>(CarVariant.class);
+    public static final Map<MilitaryVariant, DeferredItem<RcMilitaryItem>> MILITARY_ITEMS = new EnumMap<>(MilitaryVariant.class);
 
     static {
         for (CarVariant variant : CarVariant.values()) {
@@ -33,6 +36,12 @@ public final class ModItems {
             CARDED_ITEMS.put(variant, ITEMS.register(
                     variant.getCardedItemId(),
                     () -> new CardedCarItem(variant, new Item.Properties().stacksTo(16))
+            ));
+        }
+        for (MilitaryVariant variant : MilitaryVariant.values()) {
+            MILITARY_ITEMS.put(variant, ITEMS.register(
+                    variant.getItemId(),
+                    () -> new RcMilitaryItem(variant, new Item.Properties().stacksTo(1))
             ));
         }
     }
@@ -50,6 +59,12 @@ public final class ModItems {
 
     public static final DeferredItem<BlockItem> RACE_PODIUM =
             ITEMS.registerSimpleBlockItem("race_podium", ModBlocks.RACE_PODIUM);
+
+    public static final DeferredItem<BlockItem> MILITARY_STALL =
+            ITEMS.registerSimpleBlockItem("military_stall", ModBlocks.MILITARY_STALL);
+
+    public static final DeferredItem<BlockItem> BATTLE_PODIUM =
+            ITEMS.registerSimpleBlockItem("battle_podium", ModBlocks.BATTLE_PODIUM);
 
     public static final DeferredItem<BlockItem> RC_GLASS_CASE =
             ITEMS.registerSimpleBlockItem("rc_glass_case", ModBlocks.RC_GLASS_CASE);
@@ -72,6 +87,9 @@ public final class ModItems {
     public static final DeferredItem<ArenaBlueprintItem> MEGA_ARENA_BLUEPRINT =
             ITEMS.register("mega_arena_blueprint", () -> new ArenaBlueprintItem(ArenaType.MEGA_CIRCUIT, new Item.Properties().stacksTo(4)));
 
+    public static final DeferredItem<ArenaBlueprintItem> BATTLE_ARENA_BLUEPRINT =
+            ITEMS.register("battle_arena_blueprint", () -> new ArenaBlueprintItem(ArenaType.BATTLE_ARENA, new Item.Properties().stacksTo(4)));
+
     public static final DeferredItem<TrophyBlockItem> BRONZE_TROPHY =
             ITEMS.register("bronze_trophy", () -> new TrophyBlockItem(
                     ModBlocks.BRONZE_TROPHY.get(), new Item.Properties().stacksTo(16), "bronze", ChatFormatting.GOLD, false));
@@ -90,6 +108,10 @@ public final class ModItems {
 
     public static CardedCarItem getCardedItem(CarVariant variant) {
         return CARDED_ITEMS.get(variant).get();
+    }
+
+    public static RcMilitaryItem getMilitaryItem(MilitaryVariant variant) {
+        return MILITARY_ITEMS.get(variant).get();
     }
 
     private ModItems() {}

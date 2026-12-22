@@ -121,6 +121,13 @@ public class ArenaBlueprintItem extends Item {
                     .withStyle(ChatFormatting.GRAY));
             tooltipComponents.add(Component.translatable("tooltip.rchotwheels.mega_blueprint.warning")
                     .withStyle(ChatFormatting.DARK_GRAY));
+        } else if (this.arenaType == ArenaType.BATTLE_ARENA) {
+            tooltipComponents.add(Component.translatable("tooltip.rchotwheels.battle_blueprint.size")
+                    .withStyle(ChatFormatting.GREEN, ChatFormatting.BOLD));
+            tooltipComponents.add(Component.translatable("tooltip.rchotwheels.battle_blueprint.use")
+                    .withStyle(ChatFormatting.GRAY));
+            tooltipComponents.add(Component.translatable("tooltip.rchotwheels.battle_blueprint.warning")
+                    .withStyle(ChatFormatting.DARK_GRAY));
         } else {
             tooltipComponents.add(Component.translatable("tooltip.rchotwheels.arena_blueprint.size")
                     .withStyle(ChatFormatting.GOLD));

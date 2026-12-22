@@ -1,6 +1,9 @@
 package com.rchotwheels.event;
 
 import com.rchotwheels.block.ArenaSiteBlockEntity;
+import com.rchotwheels.block.BattlePodiumBlock;
+import com.rchotwheels.block.BattlePodiumBlockEntity;
+import com.rchotwheels.block.MilitaryStallBlock;
 import com.rchotwheels.block.RacePodiumBlock;
 import com.rchotwheels.block.RacePodiumBlockEntity;
 import com.rchotwheels.block.RcStallBlock;
@@ -99,8 +102,11 @@ public final class ModVillagerBehavior {
         VillagerProfession prof = villager.getVillagerData().getProfession();
         boolean isDealer = prof == ModVillagers.RC_DEALER.get();
         boolean isOrganizer = prof == ModVillagers.RACE_ORGANIZER.get();
-        boolean isArenaPlayer = villager.getTags().contains(RacePodiumBlockEntity.ARENA_PLAYER_TAG);
-        if (!isDealer && !isOrganizer && !isArenaPlayer) {
+        boolean isMilDealer = prof == ModVillagers.MILITARY_DEALER.get();
+        boolean isBattleOrg = prof == ModVillagers.BATTLE_ORGANIZER.get();
+        boolean isArenaPlayer = villager.getTags().contains(RacePodiumBlockEntity.ARENA_PLAYER_TAG)
+                || villager.getTags().contains(BattlePodiumBlockEntity.BATTLE_NPC_TAG);
+        if (!isDealer && !isOrganizer && !isMilDealer && !isBattleOrg && !isArenaPlayer) {
             return;
         }
 
@@ -143,9 +149,10 @@ public final class ModVillagerBehavior {
 
         BlockPos sitePos = jobSite.pos();
         BlockState siteState = level.getBlockState(sitePos);
-        boolean validSite = isDealer
-                ? siteState.is(ModBlocks.RC_STALL.get())
-                : siteState.is(ModBlocks.RACE_PODIUM.get());
+        boolean validSite = (isDealer && siteState.is(ModBlocks.RC_STALL.get()))
+                || (isOrganizer && siteState.is(ModBlocks.RACE_PODIUM.get()))
+                || (isMilDealer && siteState.is(ModBlocks.MILITARY_STALL.get()))
+                || (isBattleOrg && siteState.is(ModBlocks.BATTLE_PODIUM.get()));
         if (!validSite) {
             return;
         }
@@ -207,7 +214,10 @@ public final class ModVillagerBehavior {
         VillagerProfession prof = villager.getVillagerData().getProfession();
         return prof == ModVillagers.RC_DEALER.get()
                 || prof == ModVillagers.RACE_ORGANIZER.get()
-                || villager.getTags().contains(RacePodiumBlockEntity.ARENA_PLAYER_TAG);
+                || prof == ModVillagers.MILITARY_DEALER.get()
+                || prof == ModVillagers.BATTLE_ORGANIZER.get()
+                || villager.getTags().contains(RacePodiumBlockEntity.ARENA_PLAYER_TAG)
+                || villager.getTags().contains(BattlePodiumBlockEntity.BATTLE_NPC_TAG);
     }
 
     private static boolean isHostileThreat(LivingEntity entity, Villager villager) {
@@ -322,6 +332,10 @@ public final class ModVillagerBehavior {
             front = siteState.getValue(RcStallBlock.FACING);
         } else if (siteState.hasProperty(RacePodiumBlock.FACING)) {
             front = siteState.getValue(RacePodiumBlock.FACING);
+        } else if (siteState.hasProperty(MilitaryStallBlock.FACING)) {
+            front = siteState.getValue(MilitaryStallBlock.FACING);
+        } else if (siteState.hasProperty(BattlePodiumBlock.FACING)) {
+            front = siteState.getValue(BattlePodiumBlock.FACING);
         }
         Direction[] order = new Direction[]{
                 front.getOpposite(),

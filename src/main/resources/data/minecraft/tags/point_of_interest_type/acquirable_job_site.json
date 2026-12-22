@@ -2,6 +2,8 @@
   "replace": false,
   "values": [
     "rchotwheels:rc_stall_poi",
-    "rchotwheels:race_podium_poi"
+    "rchotwheels:race_podium_poi",
+    "rchotwheels:military_stall_poi",
+    "rchotwheels:battle_podium_poi"
   ]
 }

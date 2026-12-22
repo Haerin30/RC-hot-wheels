@@ -2,6 +2,7 @@ package com.rchotwheels.network;
 
 import com.rchotwheels.RcHotWheelsMod;
 import com.rchotwheels.entity.RcCarEntity;
+import com.rchotwheels.entity.RcMilitaryEntity;
 import com.rchotwheels.item.RcControllerItem;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.ChatFormatting;
@@ -48,6 +49,12 @@ public record RcRecallPayload() implements CustomPacketPayload {
             Entity entity = serverLevel.getEntity(linked);
             if (entity instanceof RcCarEntity car && !car.isRemoved()) {
                 car.recallToPlayer(player);
+                player.displayClientMessage(
+                        Component.translatable("message.rchotwheels.recalled").withStyle(ChatFormatting.AQUA),
+                        true
+                );
+            } else if (entity instanceof RcMilitaryEntity mil && !mil.isRemoved()) {
+                mil.recallToPlayer(player);
                 player.displayClientMessage(
                         Component.translatable("message.rchotwheels.recalled").withStyle(ChatFormatting.AQUA),
                         true

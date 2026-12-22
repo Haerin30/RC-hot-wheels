@@ -53,5 +53,20 @@ public final class ModNetwork {
                 RaceLobbyActionPayload.STREAM_CODEC,
                 RaceLobbyActionPayload::handleServer
         );
+        registrar.playToClient(
+                BattleLobbySyncPayload.TYPE,
+                BattleLobbySyncPayload.STREAM_CODEC,
+                BattleLobbySyncPayload::handleClient
+        );
+        registrar.playToServer(
+                BattleLobbyActionPayload.TYPE,
+                BattleLobbyActionPayload.STREAM_CODEC,
+                BattleLobbyActionPayload::handleServer
+        );
+        registrar.playToClient(
+                BattleHudPayload.TYPE,
+                BattleHudPayload.STREAM_CODEC,
+                BattleHudPayload::handleClient
+        );
     }
 }

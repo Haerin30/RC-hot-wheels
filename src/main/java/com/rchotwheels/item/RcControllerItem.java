@@ -1,6 +1,7 @@
 package com.rchotwheels.item;
 
 import com.rchotwheels.entity.RcCarEntity;
+import com.rchotwheels.entity.RcMilitaryEntity;
 import com.rchotwheels.registry.ModDataComponents;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -18,6 +19,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
@@ -32,30 +34,52 @@ public class RcControllerItem extends Item {
     }
 
     public static void linkCar(ItemStack stack, RcCarEntity car, @Nullable Player player) {
-        stack.set(ModDataComponents.LINKED_CAR_UUID.get(), car.getUUID());
+        linkEntity(stack, car, player);
+    }
+
+    public static void linkEntity(ItemStack stack, Entity vehicle, @Nullable Player player) {
+        stack.set(ModDataComponents.LINKED_CAR_UUID.get(), vehicle.getUUID());
         if (player != null) {
             player.level().playSound(null, player.getX(), player.getY(), player.getZ(),
                     SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.5F, 1.6F);
-            player.displayClientMessage(
-                    Component.translatable("message.rchotwheels.paired").withStyle(ChatFormatting.GREEN),
-                    true
-            );
+            String key = (vehicle instanceof RcMilitaryEntity)
+                    ? "message.rchotwheels.paired_military"
+                    : "message.rchotwheels.paired";
+            player.displayClientMessage(Component.translatable(key).withStyle(ChatFormatting.GREEN), true);
         }
     }
 
     public static @Nullable RcCarEntity findLinkedCar(Level level, Player player, ItemStack stack) {
+        Entity e = findLinkedVehicle(level, player, stack);
+        return (e instanceof RcCarEntity car) ? car : null;
+    }
+
+    public static @Nullable RcMilitaryEntity findLinkedMilitary(Level level, Player player, ItemStack stack) {
+        Entity e = findLinkedVehicle(level, player, stack);
+        return (e instanceof RcMilitaryEntity mil) ? mil : null;
+    }
+
+    public static @Nullable Entity findLinkedVehicle(Level level, Player player, ItemStack stack) {
         UUID linked = getLinkedCarUuid(stack);
         if (linked == null) {
             return null;
         }
         if (level instanceof ServerLevel serverLevel) {
             Entity entity = serverLevel.getEntity(linked);
-            return (entity instanceof RcCarEntity car && !car.isRemoved()) ? car : null;
+            if ((entity instanceof RcCarEntity || entity instanceof RcMilitaryEntity) && !entity.isRemoved()) {
+                return entity;
+            }
+            return null;
         }
         AABB searchBox = player.getBoundingBox().inflate(RcCarEntity.MAX_CONTROL_RANGE);
         List<RcCarEntity> cars = level.getEntitiesOfClass(RcCarEntity.class, searchBox,
                 car -> !car.isRemoved() && linked.equals(car.getUUID()));
-        return cars.isEmpty() ? null : cars.getFirst();
+        if (!cars.isEmpty()) {
+            return cars.getFirst();
+        }
+        List<RcMilitaryEntity> mils = level.getEntitiesOfClass(RcMilitaryEntity.class, searchBox,
+                m -> !m.isRemoved() && linked.equals(m.getUUID()));
+        return mils.isEmpty() ? null : mils.getFirst();
     }
 
     @Override
@@ -64,13 +88,13 @@ public class RcControllerItem extends Item {
 
         if (!level.isClientSide) {
             UUID linked = getLinkedCarUuid(stack);
-            RcCarEntity existing = linked != null ? findLinkedCar(level, player, stack) : null;
+            Entity existing = linked != null ? findLinkedVehicle(level, player, stack) : null;
 
-            // Sneak + Right-Click or using an unpaired/missing controller auto-pairs nearest car
+            // Sneak + Right-Click or using an unpaired/missing controller auto-pairs nearest RC car or military vehicle
             if (player.isShiftKeyDown() || existing == null) {
-                RcCarEntity nearest = findNearestCar(level, player);
+                Entity nearest = findNearestVehicle(level, player);
                 if (nearest != null) {
-                    linkCar(stack, nearest, player);
+                    linkEntity(stack, nearest, player);
                 } else {
                     player.displayClientMessage(
                             Component.translatable("message.rchotwheels.no_car_found").withStyle(ChatFormatting.RED),
@@ -83,18 +107,25 @@ public class RcControllerItem extends Item {
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
     }
 
-    private static @Nullable RcCarEntity findNearestCar(Level level, Player player) {
+    private static @Nullable Entity findNearestVehicle(Level level, Player player) {
         AABB searchBox = player.getBoundingBox().inflate(64.0);
-        List<RcCarEntity> cars = level.getEntitiesOfClass(RcCarEntity.class, searchBox, car -> !car.isRemoved());
-        if (cars.isEmpty()) {
+        List<Entity> candidates = new ArrayList<>();
+        candidates.addAll(level.getEntitiesOfClass(RcCarEntity.class, searchBox, c -> !c.isRemoved() && !c.isAiRacer()));
+        candidates.addAll(level.getEntitiesOfClass(RcMilitaryEntity.class, searchBox, m -> !m.isRemoved() && !m.isAiControlled()));
+        if (candidates.isEmpty()) {
             return null;
         }
-        // Prefer cars owned by this player, then closest distance
-        return cars.stream()
+        return candidates.stream()
                 .min(Comparator
-                        .comparing((RcCarEntity c) -> !player.getUUID().equals(c.getOwnerUuid()))
-                        .thenComparingDouble(c -> c.distanceToSqr(player)))
+                        .comparing((Entity e) -> !isOwnedBy(e, player.getUUID()))
+                        .thenComparingDouble(e -> e.distanceToSqr(player)))
                 .orElse(null);
+    }
+
+    private static boolean isOwnedBy(Entity e, UUID playerId) {
+        if (e instanceof RcCarEntity c) return playerId.equals(c.getOwnerUuid());
+        if (e instanceof RcMilitaryEntity m) return playerId.equals(m.getOwnerUuid());
+        return false;
     }
 
     @Override

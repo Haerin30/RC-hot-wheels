@@ -4,7 +4,10 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.rchotwheels.RcHotWheelsMod;
 import com.rchotwheels.entity.CarVariant;
+import com.rchotwheels.entity.MilitaryVariant;
 import com.rchotwheels.entity.RcCarEntity;
+import com.rchotwheels.entity.RcMilitaryEntity;
+import com.rchotwheels.network.BattleHudPayload;
 import com.rchotwheels.network.RaceHudPayload;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
@@ -50,10 +53,85 @@ public final class RcHudOverlay {
             renderCountdownSplash(gui, font, race);
         }
 
+        BattleHudPayload battle = ClientBattleHudState.getCurrent();
+        if (battle != null && battle.active()) {
+            renderBattleHud(gui, font, battle);
+        }
+
         RcCarEntity car = RcClientController.getActiveCar();
         if (car != null && !car.isRemoved()) {
             renderBottomRightTachometer(gui, font, mc, car);
         }
+
+        RcMilitaryEntity mil = RcClientController.getActiveMilitary();
+        if (mil != null && !mil.isRemoved()) {
+            renderBottomRightMilitaryHud(gui, font, mil);
+        }
+    }
+
+    private static void renderBattleHud(GuiGraphics gui, Font font, BattleHudPayload battle) {
+        int x = 14;
+        int y = 12;
+        int rowW = 128;
+
+        gui.fill(x - 3, y - 2, x + rowW, y + 16, 0xCC111A14);
+        gui.fill(x - 3, y - 2, x - 1, y + 16, 0xFF66CC44);
+        gui.drawString(font, "ARMOR BATTLE  " + battle.aliveCount() + "/" + battle.totalCount(), x + 2, y + 3, 0xFF8CFF66, true);
+
+        int rowY = y + 20;
+        for (BattleHudPayload.CombatantEntry e : battle.entries()) {
+            int bg = e.isSelf() ? 0xDDE6F2E8 : 0xA0101712;
+            int txt = e.isSelf() ? 0xFF101812 : 0xFFE6EEE8;
+            gui.fill(x - 2, rowY, x + rowW, rowY + 12, bg);
+            if (e.isSelf()) gui.fill(x - 4, rowY, x - 2, rowY + 12, 0xFF66CC44);
+
+            MilitaryVariant mv = MilitaryVariant.byId(e.variantId());
+            PoseStack pose = gui.pose();
+            pose.pushPose();
+            pose.translate(x + 1, rowY + 1, 0);
+            pose.scale(0.62F, 0.62F, 1.0F);
+            gui.renderItem(new ItemStack(mv.getVehicleItem()), 0, 0);
+            pose.popPose();
+
+            String nm = e.name().length() > 10 ? e.name().substring(0, 9) + "." : e.name();
+            gui.drawString(font, nm, x + 15, rowY + 2, txt, !e.isSelf());
+
+            String hearts = e.lives() <= 0 ? "KO" : "\u2665".repeat(Math.min(4, e.lives()));
+            int hCol = e.lives() <= 0 ? 0xFFFF4444 : (e.lives() == 1 ? 0xFFFF8822 : 0xFF44EE55);
+            gui.drawString(font, hearts, x + rowW - font.width(hearts) - 3, rowY + 2, hCol, true);
+            rowY += 14;
+        }
+    }
+
+    private static void renderBottomRightMilitaryHud(GuiGraphics gui, Font font, RcMilitaryEntity mil) {
+        int boxW = 118;
+        int boxH = 52;
+        int x = gui.guiWidth() - boxW - 14;
+        int y = gui.guiHeight() - boxH - 14;
+
+        gui.fill(x, y, x + boxW, y + boxH, 0xCC111814);
+        gui.fill(x, y, x + boxW, y + 2, 0xFF66CC44);
+        gui.fill(x, y + boxH - 1, x + boxW, y + boxH, 0x66FFFFFF);
+
+        MilitaryVariant mv = mil.getVariant();
+        gui.drawString(font, mv.getShortName(), x + 6, y + 5, 0xFF9EFF7A, true);
+
+        int lives = mil.getLivesRemaining();
+        String livesStr = lives <= 0 ? "KNOCKED OUT" : ("\u2665".repeat(lives) + "\u2661".repeat(Math.max(0, 4 - lives)) + "  " + lives + "/4");
+        int livesCol = lives <= 0 ? 0xFFFF4444 : (lives == 1 ? 0xFFFF8822 : 0xFF4CFF55);
+        gui.drawString(font, livesStr, x + 6, y + 17, livesCol, true);
+
+        // Reload progress bar
+        int reload = mil.getReloadTicks();
+        int maxReload = Math.max(1, mv.getReloadTicks());
+        float readyFrac = 1.0F - Mth.clamp(reload / (float) maxReload, 0.0F, 1.0F);
+        int barW = boxW - 12;
+        gui.fill(x + 6, y + 30, x + 6 + barW, y + 36, 0xFF202824);
+        int fillW = Math.round(barW * readyFrac);
+        gui.fill(x + 6, y + 30, x + 6 + fillW, y + 36, reload <= 0 ? 0xFF52E048 : 0xFFFFB703);
+
+        String fireHint = reload <= 0 ? "SPACE/L-CLK: FIRE!" : "RELOADING...";
+        gui.drawString(font, fireHint, x + 6, y + 40, reload <= 0 ? 0xFFFFE066 : 0xFFAAB4AE, true);
     }
 
     /**

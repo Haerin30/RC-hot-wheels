@@ -34,6 +34,24 @@ public final class ModVillagers {
             )
     );
 
+    public static final DeferredHolder<PoiType, PoiType> MILITARY_STALL_POI = POI_TYPES.register(
+            "military_stall_poi",
+            () -> new PoiType(
+                    ImmutableSet.copyOf(ModBlocks.MILITARY_STALL.get().getStateDefinition().getPossibleStates()),
+                    1,
+                    1
+            )
+    );
+
+    public static final DeferredHolder<PoiType, PoiType> BATTLE_PODIUM_POI = POI_TYPES.register(
+            "battle_podium_poi",
+            () -> new PoiType(
+                    ImmutableSet.copyOf(ModBlocks.BATTLE_PODIUM.get().getStateDefinition().getPossibleStates()),
+                    1,
+                    1
+            )
+    );
+
     public static final DeferredHolder<VillagerProfession, VillagerProfession> RC_DEALER = VILLAGER_PROFESSIONS.register(
             "rc_dealer",
             () -> new VillagerProfession(
@@ -55,6 +73,30 @@ public final class ModVillagers {
                     ImmutableSet.of(),
                     ImmutableSet.of(),
                     SoundEvents.VILLAGER_WORK_CARTOGRAPHER
+            )
+    );
+
+    public static final DeferredHolder<VillagerProfession, VillagerProfession> MILITARY_DEALER = VILLAGER_PROFESSIONS.register(
+            "military_dealer",
+            () -> new VillagerProfession(
+                    "military_dealer",
+                    holder -> holder.value() == MILITARY_STALL_POI.get(),
+                    holder -> holder.value() == MILITARY_STALL_POI.get(),
+                    ImmutableSet.of(),
+                    ImmutableSet.of(),
+                    SoundEvents.VILLAGER_WORK_ARMORER
+            )
+    );
+
+    public static final DeferredHolder<VillagerProfession, VillagerProfession> BATTLE_ORGANIZER = VILLAGER_PROFESSIONS.register(
+            "battle_organizer",
+            () -> new VillagerProfession(
+                    "battle_organizer",
+                    holder -> holder.value() == BATTLE_PODIUM_POI.get(),
+                    holder -> holder.value() == BATTLE_PODIUM_POI.get(),
+                    ImmutableSet.of(),
+                    ImmutableSet.of(),
+                    SoundEvents.VILLAGER_WORK_WEAPONSMITH
             )
     );
 
