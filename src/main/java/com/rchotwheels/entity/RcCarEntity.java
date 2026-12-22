@@ -75,6 +75,7 @@ public class RcCarEntity extends Entity {
     private @Nullable UUID activeDriverUuid = null;
     private boolean aiRacer = false;
     private boolean raceFrozen = false;
+    private boolean inRaceMode = false;
     private int chunkTicketGraceTicks = 0;
     private final Set<ChunkPos> forcedChunks = new HashSet<>();
     private @Nullable ChunkPos lastForcedCenter = null;
@@ -148,6 +149,14 @@ public class RcCarEntity extends Entity {
 
     public void setAiRacer(boolean aiRacer) {
         this.aiRacer = aiRacer;
+    }
+
+    public boolean isInRaceMode() {
+        return this.inRaceMode;
+    }
+
+    public void setInRaceMode(boolean inRaceMode) {
+        this.inRaceMode = inRaceMode;
     }
 
     public void setRaceFrozen(boolean frozen) {
@@ -349,9 +358,10 @@ public class RcCarEntity extends Entity {
 
     private void tickServerPhysics() {
         CarVariant variant = getVariant();
-        float variantNormalMax = variant.getMaxNormalSpeed();
-        float variantBoostMax = variant.getMaxBoostSpeed();
-        float variantAccel = variant.getAcceleration();
+        float raceSpeedScale = this.inRaceMode ? 0.72F : 1.0F;
+        float variantNormalMax = variant.getMaxNormalSpeed() * raceSpeedScale;
+        float variantBoostMax = variant.getMaxBoostSpeed() * raceSpeedScale;
+        float variantAccel = variant.getAcceleration() * (this.inRaceMode ? 0.80F : 1.0F);
         float variantTurn = variant.getTurnRate();
 
         if (this.inputTimeoutTicks > 0) {
