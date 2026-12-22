@@ -1306,22 +1306,16 @@ public final class RaceEventManager {
                 pool.add(v);
             }
         }
+        java.util.Collections.shuffle(pool);
         return new CarVariant[]{
                 pool.get(0 % pool.size()),
-                pool.get(2 % pool.size()),
-                pool.get(4 % pool.size())
+                pool.get(1 % pool.size()),
+                pool.get(2 % pool.size())
         };
     }
 
     private static String formatShortName(CarVariant variant) {
-        return switch (variant) {
-            case FLAME_RUNNER -> "Flame Runner";
-            case MCLAREN -> "McLaren";
-            case PORSCHE_GT -> "Porsche";
-            case LAMBORGHINI -> "Lambo";
-            case F1_RACER -> "F1 Racer";
-            case BUGATTI -> "Bugatti";
-        };
+        return variant.getShortName();
     }
 
     private static String formatOrdinal(int rank) {

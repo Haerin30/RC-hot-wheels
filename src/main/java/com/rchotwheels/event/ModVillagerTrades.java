@@ -23,7 +23,7 @@ import java.util.List;
  * at Master Level 5 so players never have to grind villager levels or miss randomized offers!
  */
 public final class ModVillagerTrades {
-    private static final String MASTER_UNLOCK_TAG = "rchotwheels_master_trades_v2";
+    private static final String MASTER_UNLOCK_TAG = "rchotwheels_master_trades_v3";
     private static final int MASTER_LEVEL = 5;
     private static final int MASTER_XP = 250;
 
@@ -77,37 +77,16 @@ public final class ModVillagerTrades {
                 new ItemStack(ModItems.RC_CONTROLLER.get(), 1),
                 6, 5, 0.05F
         ));
-        // All 6 Mint-in-Box Carded RC Castings (Common -> Legendary)
-        offers.add(new MerchantOffer(
-                new ItemCost(Items.EMERALD, 8),
-                new ItemStack(ModItems.getCardedItem(CarVariant.FLAME_RUNNER), 1),
-                6, 5, 0.05F
-        ));
-        offers.add(new MerchantOffer(
-                new ItemCost(Items.EMERALD, 12),
-                new ItemStack(ModItems.getCardedItem(CarVariant.PORSCHE_GT), 1),
-                5, 10, 0.05F
-        ));
-        offers.add(new MerchantOffer(
-                new ItemCost(Items.EMERALD, 12),
-                new ItemStack(ModItems.getCardedItem(CarVariant.MCLAREN), 1),
-                5, 10, 0.05F
-        ));
-        offers.add(new MerchantOffer(
-                new ItemCost(Items.EMERALD, 16),
-                new ItemStack(ModItems.getCardedItem(CarVariant.LAMBORGHINI), 1),
-                4, 15, 0.05F
-        ));
-        offers.add(new MerchantOffer(
-                new ItemCost(Items.EMERALD, 18),
-                new ItemStack(ModItems.getCardedItem(CarVariant.F1_RACER), 1),
-                4, 20, 0.05F
-        ));
-        offers.add(new MerchantOffer(
-                new ItemCost(Items.EMERALD, 24),
-                new ItemStack(ModItems.getCardedItem(CarVariant.BUGATTI), 1),
-                3, 30, 0.05F
-        ));
+        // All 22 Mint-in-Box Carded RC Castings (Common -> Rare -> Epic -> Legendary)
+        for (CarVariant variant : CarVariant.values()) {
+            int maxUses = variant.isLegendary() ? 3 : (variant.isEpicOrBetter() ? 4 : 6);
+            int xp = variant.isLegendary() ? 30 : (variant.isEpicOrBetter() ? 18 : 10);
+            offers.add(new MerchantOffer(
+                    new ItemCost(Items.EMERALD, variant.getTradeEmeraldCost()),
+                    new ItemStack(ModItems.getCardedItem(variant), 1),
+                    maxUses, xp, 0.05F
+            ));
+        }
         // Arena Blueprints
         offers.add(new MerchantOffer(
                 new ItemCost(Items.EMERALD, 14),

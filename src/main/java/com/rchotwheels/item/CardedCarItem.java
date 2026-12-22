@@ -168,7 +168,7 @@ public class CardedCarItem extends Item {
             level.playSound(null, player.getX(), player.getY(), player.getZ(),
                     SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.75F, 1.35F);
 
-            if (this.variant == CarVariant.BUGATTI || this.variant == CarVariant.F1_RACER || this.variant == CarVariant.LAMBORGHINI) {
+            if (this.variant.isEpicOrBetter()) {
                 level.playSound(null, player.getX(), player.getY(), player.getZ(),
                         SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.55F, 1.45F);
             }
@@ -179,7 +179,7 @@ public class CardedCarItem extends Item {
                 serverLevel.sendParticles(new ItemParticleOption(ParticleTypes.ITEM, stack),
                         burst.x, burst.y, burst.z, 14, 0.18, 0.18, 0.18, 0.12);
                 serverLevel.sendParticles(
-                        this.variant == CarVariant.BUGATTI ? ParticleTypes.END_ROD : ParticleTypes.HAPPY_VILLAGER,
+                        this.variant.isLegendary() ? ParticleTypes.END_ROD : ParticleTypes.HAPPY_VILLAGER,
                         burst.x, burst.y, burst.z, 14, 0.3, 0.28, 0.3, 0.08);
             }
 
@@ -208,7 +208,7 @@ public class CardedCarItem extends Item {
 
     @Override
     public boolean isFoil(ItemStack stack) {
-        return this.variant == CarVariant.BUGATTI;
+        return this.variant.isLegendary();
     }
 
     @Override

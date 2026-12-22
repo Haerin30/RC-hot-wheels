@@ -135,13 +135,6 @@ public class RcEngineSoundInstance extends AbstractTickableSoundInstance {
     }
 
     private static float getVariantPitchFactor(CarVariant variant) {
-        return switch (variant) {
-            case FLAME_RUNNER -> 0.88F; // Deeper V8 muscle growl
-            case BUGATTI -> 0.96F;      // Smooth twin-turbo W16 roar
-            case MCLAREN -> 1.02F;      // Crisp V8 hypercar howl
-            case PORSCHE_GT -> 1.06F;   // High-revving flat-6 zing
-            case LAMBORGHINI -> 1.10F;  // Sharp V10 exotic shriek
-            case F1_RACER -> 1.24F;     // Iconic high-RPM Formula 1 scream
-        };
+        return variant.getEnginePitchFactor();
     }
 }

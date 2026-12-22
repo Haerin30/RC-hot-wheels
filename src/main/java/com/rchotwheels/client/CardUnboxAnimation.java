@@ -250,7 +250,7 @@ public final class CardUnboxAnimation {
         int topKmh = Math.round(variant.getMaxBoostSpeed() * 118.0F);
         String sub = "UNBOXED • " + variant.getRarityLabel().toUpperCase() + " • " + topKmh + " KM/H";
         int subW = font.width(sub);
-        int subCol = (alpha << 24) | (variant == CarVariant.BUGATTI ? 0xFFD93D : primary);
+        int subCol = (alpha << 24) | (variant.isLegendary() ? 0xFFD93D : primary);
         pose.pushPose();
         pose.translate(cx - (subW * 0.78F) / 2.0F, cy + 43.0F, 0.0F);
         pose.scale(0.78F, 0.78F, 1.0F);

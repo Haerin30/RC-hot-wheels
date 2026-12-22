@@ -788,7 +788,7 @@ public class RcCarEntity extends Entity {
         double sideZ = Mth.sin(visualYawRad);
 
         if (isBoosting()) {
-            var flameType = getVariant() == CarVariant.BUGATTI ? ParticleTypes.SOUL_FIRE_FLAME : ParticleTypes.FLAME;
+            var flameType = getVariant().isLegendary() ? ParticleTypes.SOUL_FIRE_FLAME : ParticleTypes.FLAME;
             for (int pipe = -1; pipe <= 1; pipe += 2) {
                 double px = this.getX() + backX * 0.52 + sideX * (pipe * 0.14);
                 double py = this.getY() + 0.16;

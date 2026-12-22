@@ -412,13 +412,6 @@ public class RaceLobbyScreen extends Screen {
     }
 
     private static String formatCarShort(CarVariant variant) {
-        return switch (variant) {
-            case FLAME_RUNNER -> "Flame Runner";
-            case MCLAREN -> "McLaren P1";
-            case PORSCHE_GT -> "Porsche GT3";
-            case LAMBORGHINI -> "Lamborghini";
-            case F1_RACER -> "Formula 1";
-            case BUGATTI -> "Bugatti";
-        };
+        return variant.getShortName();
     }
 }

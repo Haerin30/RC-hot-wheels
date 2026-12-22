@@ -4,17 +4,15 @@ Drive miniature RC Hot Wheels cars around your Minecraft 1.21.1 world with arcad
 
 ## Features
 
-- **6 Collectible RC Hot Wheels Castings**:
-  - **RC Flame Runner** *(Common)* — Classic flame-red muscle coupe with supercharger scoop.
-  - **RC McLaren P1** *(Rare)* — Papaya orange hypercar with teardrop canopy and active rear wing.
-  - **RC Porsche 911 GT3** *(Rare)* — Electric cobalt fastback with tall swan-neck racing wing.
-  - **RC Lamborghini Aventador** *(Epic)* — Acid-lime razor wedge with wide intakes and GT wing.
-  - **RC Formula 1 Racer** *(Epic)* — Open-wheel F1 fuselage with front aero wing, cockpit halo, and tall rear wing.
-  - **RC Bugatti Chiron** *(Legendary)* — Two-tone royal blue & carbon hypercar with ultimate turbo speed and blue flames.
+- **22 Collectible RC Hot Wheels Castings (9 Distinct 3D Body Silhouettes)**:
+  - **Common (5)**: **Flame Runner**, **Honda Civic Type R**, **Ford Mustang GT**, **Chevy Camaro SS**, **Subaru WRX STI**.
+  - **Rare (7)**: **McLaren P1**, **Porsche 911 GT3**, **Nissan Skyline GT-R R34**, **Toyota Supra MK4**, **Mazda RX-7 FD**, **Dodge Challenger Hellcat**, **Audi R8 V10**.
+  - **Epic (6)**: **Lamborghini Aventador**, **Formula 1 Racer**, **Ferrari F40**, **Ford GT Le Mans**, **Aston Martin Valkyrie**, **Corvette C8 Z06**.
+  - **Legendary (4 — Foil Glint & Blue Soul-Fire Turbo Flames)**: **Bugatti Chiron**, **Koenigsegg Jesko**, **Pagani Huayra R**, **Hot Wheels Twin Mill** *(Spectraflame Gold with twin exposed V8 superchargers)*.
 - **Mint-in-Box Carded Blister Packs**:
   - Cars traded from the **RC Hot Wheels Dealer** come **carded in real-life blister packs**!
   - **Display Mint-in-Box**: Right-click any wall to hang on a pegboard or right-click a shelf/table to stand on a mini easel—renders the collector card, a 3D miniature casting inside, and a translucent glossy plastic blister bubble.
-  - **Mystery RC Card Pack**: Sealed holographic blister pack traded for 10 Emeralds! Hold Right-click to rip it open and pull a random Mint-in-Box Carded RC Car weighted by performance (**Common Flame Runner 36%** • **Rare Porsche 22% / McLaren 18%** • **Epic Lamborghini 12% / Formula 1 8%** • **Legendary Bugatti Chiron 4%**)!
+  - **Mystery RC Card Pack**: Sealed holographic blister pack traded for 10 Emeralds! Hold Right-click to rip it open and pull a random Mint-in-Box Carded RC Car from all 22 castings weighted by tier (**Common 40%** • **Rare 35%** • **Epic 18%** • **Legendary 7%**)!
   - **Unbox & Drive**: Hold Right-click in the air (or Sneak + Hold Right-click) to rip open the blister pack with a tearing/peeling animation, flying cardboard crumbs, and an elastic collector reveal!
 - **RC Race Organizer Villager, Race Setup Popup & Multiplayer Lobby**:
   - Craft a **Race Control Podium** (or use the one built automatically inside every Grand Prix & 101×101 Mega Circuit stadium!) to assign an **RC Race Organizer** villager.
@@ -78,7 +76,7 @@ Requires **Java 21** (automatically provisioned via Gradle toolchains if needed)
 ./gradlew build
 ```
 
-The compiled mod JAR will be output to `build/libs/rchotwheels-1.18.0.jar`.
+The compiled mod JAR will be output to `build/libs/rchotwheels-1.19.0.jar`.
 
 To test directly in a dev client:
 
