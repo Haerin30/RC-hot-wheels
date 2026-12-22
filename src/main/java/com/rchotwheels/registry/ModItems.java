@@ -43,6 +43,18 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> RC_GLASS_CASE =
             ITEMS.registerSimpleBlockItem("rc_glass_case", ModBlocks.RC_GLASS_CASE);
 
+    public static final DeferredItem<BlockItem> HOTWHEELS_TRACK =
+            ITEMS.registerSimpleBlockItem("hotwheels_track", ModBlocks.HOTWHEELS_TRACK);
+
+    public static final DeferredItem<BlockItem> TRACK_BOOST_PAD =
+            ITEMS.registerSimpleBlockItem("track_boost_pad", ModBlocks.TRACK_BOOST_PAD);
+
+    public static final DeferredItem<BlockItem> TRACK_RAMP =
+            ITEMS.registerSimpleBlockItem("track_ramp", ModBlocks.TRACK_RAMP);
+
+    public static final DeferredItem<BlockItem> ASPHALT_ROAD =
+            ITEMS.registerSimpleBlockItem("asphalt_road", ModBlocks.ASPHALT_ROAD);
+
     public static RcCarItem getCarItem(CarVariant variant) {
         return CAR_ITEMS.get(variant).get();
     }

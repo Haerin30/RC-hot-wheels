@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SWS",
+    "SCS",
+    "SSS"
+  ],
+  "key": {
+    "S": { "item": "minecraft:cobblestone" },
+    "W": { "item": "minecraft:white_dye" },
+    "C": { "item": "minecraft:coal" }
+  },
+  "result": {
+    "id": "rchotwheels:asphalt_road",
+    "count": 8
+  }
+}

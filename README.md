@@ -15,6 +15,11 @@ Drive miniature RC Hot Wheels cars around your Minecraft 1.21.1 world with arcad
   - Cars traded from the **RC Hot Wheels Dealer** come **carded in real-life blister packs**!
   - **Display Mint-in-Box**: Right-click any wall to hang on a pegboard or right-click a shelf/table to stand on a mini easel—renders the collector card, a 3D miniature casting inside, and a translucent glossy plastic blister bubble.
   - **Unbox & Drive**: Hold Right-click in the air (or Sneak + Hold Right-click) to rip open the blister pack with a tearing/peeling animation, flying cardboard crumbs, and an elastic collector reveal!
+- **Hot Wheels Race Track & Asphalt Road System**:
+  - **Hot Wheels Orange Track**: Low-profile orange track with raised side guide rails that gives RC cars a **+16% speed boost**.
+  - **Hot Wheels Turbo Booster**: Glowing motorized boost pad that launches RC cars forward, refills +30 boost energy, and triggers a free speed surge.
+  - **Hot Wheels Stunt Ramp**: Angled directional launch ramp that sends fast RC cars soaring into the air for gap jumps and stunts.
+  - **Racing Asphalt Road**: Dark tarmac with dashed center lines and F1 red-and-white curbs giving **+12% speed** and **+20% faster drift turbo charging**.
 - **RC Glass Display Case / Collector Shelf**:
   - Craft (or buy from the dealer) stackable, softly LED-lit **RC Glass Display Cases** to build a Hot Wheels showroom wall!
   - Right-click the lower or upper half of the case with up to **2 loose 3D RC cars** to angle them on the 2-tier glass shelves, or place **1 Mint-in-Box Carded Pack** inside (the middle glass shelf automatically hides to form a full-height collector vitrine).
@@ -53,7 +58,7 @@ Requires **Java 21** (automatically provisioned via Gradle toolchains if needed)
 ./gradlew build
 ```
 
-The compiled mod JAR will be output to `build/libs/rchotwheels-1.3.0.jar`.
+The compiled mod JAR will be output to `build/libs/rchotwheels-1.4.0.jar`.
 
 To test directly in a dev client:
 

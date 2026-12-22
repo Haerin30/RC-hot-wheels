@@ -1,0 +1,64 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "rchotwheels:block/track_ramp_top",
+    "top": "rchotwheels:block/track_ramp_top",
+    "side": "rchotwheels:block/hotwheels_track_side",
+    "support": "rchotwheels:block/track_boost_pad_side"
+  },
+  "elements": [
+    {
+      "name": "ramp_step_low",
+      "from": [0, 0, 11],
+      "to": [16, 3.6, 16],
+      "faces": {
+        "up":    { "uv": [0, 11, 16, 16], "texture": "#top" },
+        "down":  { "uv": [0, 11, 16, 16], "texture": "#support" },
+        "north": { "uv": [0, 12, 16, 16], "texture": "#side" },
+        "south": { "uv": [0, 12, 16, 16], "texture": "#side" },
+        "west":  { "uv": [11, 12, 16, 16], "texture": "#side" },
+        "east":  { "uv": [0, 12, 5, 16], "texture": "#side" }
+      }
+    },
+    {
+      "name": "ramp_step_mid",
+      "from": [0, 0, 5],
+      "to": [16, 7.6, 11],
+      "faces": {
+        "up":    { "uv": [0, 5, 16, 11], "texture": "#top" },
+        "down":  { "uv": [0, 5, 16, 11], "texture": "#support" },
+        "north": { "uv": [0, 8, 16, 16], "texture": "#support" },
+        "south": { "uv": [0, 8, 16, 12], "texture": "#side" },
+        "west":  { "uv": [5, 8, 11, 16], "texture": "#support" },
+        "east":  { "uv": [5, 8, 11, 16], "texture": "#support" }
+      }
+    },
+    {
+      "name": "ramp_step_high",
+      "from": [0, 0, 0],
+      "to": [16, 11.6, 5],
+      "faces": {
+        "up":    { "uv": [0, 0, 16, 5], "texture": "#top" },
+        "down":  { "uv": [0, 0, 16, 5], "texture": "#support" },
+        "north": { "uv": [0, 4, 16, 16], "texture": "#support" },
+        "south": { "uv": [0, 4, 16, 8], "texture": "#side" },
+        "west":  { "uv": [0, 4, 5, 16], "texture": "#support" },
+        "east":  { "uv": [11, 4, 16, 16], "texture": "#support" }
+      }
+    },
+    {
+      "name": "sloped_launch_plate",
+      "from": [0.2, 1.8, 0.2],
+      "to": [15.8, 3.6, 16.0],
+      "rotation": { "origin": [8, 2.0, 15.8], "axis": "x", "angle": 22.5 },
+      "faces": {
+        "up":    { "uv": [0, 0, 16, 16], "texture": "#top" },
+        "down":  { "uv": [0, 0, 16, 16], "texture": "#side" },
+        "north": { "uv": [0, 10, 16, 12], "texture": "#side" },
+        "south": { "uv": [0, 10, 16, 12], "texture": "#side" },
+        "west":  { "uv": [0, 10, 16, 12], "texture": "#side" },
+        "east":  { "uv": [0, 10, 16, 12], "texture": "#side" }
+      }
+    }
+  ]
+}

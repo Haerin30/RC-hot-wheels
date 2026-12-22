@@ -1,8 +1,12 @@
 package com.rchotwheels.registry;
 
 import com.rchotwheels.RcHotWheelsMod;
+import com.rchotwheels.block.AsphaltRoadBlock;
+import com.rchotwheels.block.HotWheelsTrackBlock;
 import com.rchotwheels.block.RcGlassCaseBlock;
 import com.rchotwheels.block.RcStallBlock;
+import com.rchotwheels.block.TrackBoostPadBlock;
+import com.rchotwheels.block.TrackRampBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
@@ -29,6 +33,42 @@ public final class ModBlocks {
                     .sound(SoundType.GLASS)
                     .lightLevel(state -> 5)
                     .noOcclusion())
+    );
+
+    public static final DeferredBlock<HotWheelsTrackBlock> HOTWHEELS_TRACK = BLOCKS.register(
+            "hotwheels_track",
+            () -> new HotWheelsTrackBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_ORANGE)
+                    .strength(1.2F)
+                    .sound(SoundType.METAL)
+                    .noOcclusion())
+    );
+
+    public static final DeferredBlock<TrackBoostPadBlock> TRACK_BOOST_PAD = BLOCKS.register(
+            "track_boost_pad",
+            () -> new TrackBoostPadBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_ORANGE)
+                    .strength(1.5F)
+                    .sound(SoundType.METAL)
+                    .lightLevel(state -> 8)
+                    .noOcclusion())
+    );
+
+    public static final DeferredBlock<TrackRampBlock> TRACK_RAMP = BLOCKS.register(
+            "track_ramp",
+            () -> new TrackRampBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_ORANGE)
+                    .strength(1.5F)
+                    .sound(SoundType.METAL)
+                    .noOcclusion())
+    );
+
+    public static final DeferredBlock<AsphaltRoadBlock> ASPHALT_ROAD = BLOCKS.register(
+            "asphalt_road",
+            () -> new AsphaltRoadBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_GRAY)
+                    .strength(2.0F)
+                    .sound(SoundType.STONE))
     );
 
     private ModBlocks() {}

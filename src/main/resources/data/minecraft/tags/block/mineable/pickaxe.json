@@ -1,6 +1,10 @@
 {
   "replace": false,
   "values": [
-    "rchotwheels:rc_glass_case"
+    "rchotwheels:rc_glass_case",
+    "rchotwheels:hotwheels_track",
+    "rchotwheels:track_boost_pad",
+    "rchotwheels:track_ramp",
+    "rchotwheels:asphalt_road"
   ]
 }

@@ -1,0 +1,47 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "rchotwheels:block/hotwheels_track_top",
+    "top": "rchotwheels:block/hotwheels_track_top",
+    "side": "rchotwheels:block/hotwheels_track_side"
+  },
+  "elements": [
+    {
+      "name": "track_deck",
+      "from": [0, 0, 0],
+      "to": [16, 2.8, 16],
+      "faces": {
+        "up":    { "uv": [0, 0, 16, 16], "texture": "#top" },
+        "down":  { "uv": [0, 0, 16, 16], "texture": "#side" },
+        "north": { "uv": [0, 13, 16, 16], "texture": "#side" },
+        "south": { "uv": [0, 13, 16, 16], "texture": "#side" },
+        "west":  { "uv": [0, 13, 16, 16], "texture": "#side" },
+        "east":  { "uv": [0, 13, 16, 16], "texture": "#side" }
+      }
+    },
+    {
+      "name": "left_rail",
+      "from": [0, 2.8, 0],
+      "to": [1.4, 4.0, 16],
+      "faces": {
+        "up":    { "uv": [0, 0, 2, 16], "texture": "#side" },
+        "north": { "uv": [0, 10, 2, 12], "texture": "#side" },
+        "south": { "uv": [0, 10, 2, 12], "texture": "#side" },
+        "west":  { "uv": [0, 10, 16, 12], "texture": "#side" },
+        "east":  { "uv": [0, 10, 16, 12], "texture": "#side" }
+      }
+    },
+    {
+      "name": "right_rail",
+      "from": [14.6, 2.8, 0],
+      "to": [16, 4.0, 16],
+      "faces": {
+        "up":    { "uv": [14, 0, 16, 16], "texture": "#side" },
+        "north": { "uv": [14, 10, 16, 12], "texture": "#side" },
+        "south": { "uv": [14, 10, 16, 12], "texture": "#side" },
+        "west":  { "uv": [0, 10, 16, 12], "texture": "#side" },
+        "east":  { "uv": [0, 10, 16, 12], "texture": "#side" }
+      }
+    }
+  ]
+}
