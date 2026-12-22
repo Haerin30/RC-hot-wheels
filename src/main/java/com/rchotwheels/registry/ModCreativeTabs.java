@@ -18,6 +18,7 @@ public final class ModCreativeTabs {
                     .displayItems((parameters, output) -> {
                         output.accept(ModItems.RC_HOTWHEELS_CAR.get());
                         output.accept(ModItems.RC_CONTROLLER.get());
+                        output.accept(ModItems.RC_STALL.get());
                     })
                     .build()
             );

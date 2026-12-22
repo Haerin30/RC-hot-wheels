@@ -15,6 +15,9 @@ Drive miniature RC Hot Wheels cars around your Minecraft 1.21.1 world with arcad
 - **Toggleable RC Follow Camera & Racing HUD**:
   - Press `V` or **Right-Click** in the air with the paired controller to toggle the smooth chase camera.
   - Live HUD displays speed (`KM/H`), turbo boost gauge, drift charge meter, distance, and active camera mode.
+- **RC Hot Wheels Stall & Villager Dealer**:
+  - Craft and place an **RC Hot Wheels Stall** near an unemployed villager to assign them the **RC Hot Wheels Dealer** profession.
+  - Trade **Emeralds** across 5 villager tiers (Novice → Master) for RC Hot Wheels cars, remote controllers, orange track concrete, packed ice drift tiles, slime stunt blocks, and spare stalls, or sell redstone/iron/copper/coal for emeralds.
 
 ## Controls (While Holding a Paired RC Controller)
 
@@ -35,7 +38,7 @@ Requires **Java 21** (automatically provisioned via Gradle toolchains if needed)
 ./gradlew build
 ```
 
-The compiled mod JAR will be output to `build/libs/rchotwheels-1.0.0.jar`.
+The compiled mod JAR will be output to `build/libs/rchotwheels-1.1.0.jar`.
 
 To test directly in a dev client:
 
