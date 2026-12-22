@@ -28,5 +28,10 @@ public final class ModNetwork {
                 CardUnboxPayload.STREAM_CODEC,
                 CardUnboxPayload::handleClient
         );
+        registrar.playToClient(
+                RaceHudPayload.TYPE,
+                RaceHudPayload.STREAM_CODEC,
+                RaceHudPayload::handleClient
+        );
     }
 }

@@ -45,7 +45,10 @@ Drive miniature RC Hot Wheels cars around your Minecraft 1.21.1 world with arcad
   - Press `V` or **Right-Click** in the air with the paired controller to toggle the smooth chase camera.
   - While in RC Follow-Camera, terrain chunks and entities dynamically stream around the RC car so you can drive smoothly across massive arenas (up to `2,048` blocks away from your character!).
   - In Player View, RC cars disable distance/frustum culling (up to 64-chunk tracking) and display a subtle distance marker chevron above your paired car when `> 28m` away.
-  - Live HUD displays speed (`KM/H`), turbo boost gauge, drift charge meter, distance, and active camera mode.
+  - Live pixelated street-racing HUD (inspired by Need for Speed Unbound, leaving bottom-left clear for map mods):
+    - **Bottom-Right**: Pixelated circular tachometer/speedometer dial with segmented RPM redline, neon Nitro/Boost outer arc, `KM/H`, 6-speed gear box (`R / N / 1–6`), and pulsing Nitro Battery icon.
+    - **Top-Left (during races)**: Bold `01/04` position counter & pixelated leaderboard with racer car icons, distance gaps (`18m`, `4m`), and highlighted player bar.
+    - **Top-Right (during races)**: Bold completion `%`, live `MM:SS.cc` centisecond stopwatch, and `LAP` counter.
 
 ## Controls (While Holding a Paired RC Controller)
 
@@ -67,7 +70,7 @@ Requires **Java 21** (automatically provisioned via Gradle toolchains if needed)
 ./gradlew build
 ```
 
-The compiled mod JAR will be output to `build/libs/rchotwheels-1.9.0.jar`.
+The compiled mod JAR will be output to `build/libs/rchotwheels-1.10.0.jar`.
 
 To test directly in a dev client:
 
