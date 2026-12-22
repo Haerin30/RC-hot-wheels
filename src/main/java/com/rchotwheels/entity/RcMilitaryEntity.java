@@ -68,6 +68,8 @@ public class RcMilitaryEntity extends Entity {
 
     private float forwardSpeed = 0.0F;
     private float turretYaw = 0.0F;
+    private float desiredDriverTurretYaw = 0.0F;
+    private boolean hasDriverTurretTarget = false;
     private int reloadCooldown = 0;
     private int hitInvulnTicks = 0;
     private int knockoutRepairTicks = 0;
@@ -215,12 +217,14 @@ public class RcMilitaryEntity extends Entity {
         }
     }
 
-    public void applyDriverInput(ServerPlayer driver, float throttle, float steer, boolean firing, boolean boosting) {
+    public void applyDriverInput(ServerPlayer driver, float throttle, float steer, boolean firing, boolean boosting, float turretYawAim) {
         this.activeDriverUuid = driver.getUUID();
         this.inputThrottle = Mth.clamp(throttle, -1.0F, 1.0F);
         this.inputSteer = Mth.clamp(steer, -1.0F, 1.0F);
         this.inputFiring = firing;
         this.inputBoosting = boosting;
+        this.desiredDriverTurretYaw = Mth.wrapDegrees(turretYawAim);
+        this.hasDriverTurretTarget = true;
         this.inputTimeoutTicks = 8;
         this.chunkTicketGraceTicks = 60;
         if (this.level() instanceof ServerLevel sl) {
@@ -462,6 +466,10 @@ public class RcMilitaryEntity extends Entity {
 
         if (this.battleFrozen) {
             this.forwardSpeed = 0.0F;
+            if (!this.aiControlled && this.hasDriverTurretTarget) {
+                this.turretYaw = Mth.rotLerp(0.32F, this.turretYaw, this.desiredDriverTurretYaw);
+                this.entityData.set(DATA_TURRET_YAW, this.turretYaw);
+            }
             this.setDeltaMovement(0.0, this.onGround() ? 0.0 : Math.max(this.getDeltaMovement().y - 0.08, -0.6), 0.0);
             this.move(MoverType.SELF, this.getDeltaMovement());
             this.entityData.set(DATA_SPEED, 0.0F);
@@ -478,9 +486,9 @@ public class RcMilitaryEntity extends Entity {
         float yawDelta = this.inputSteer * pivotRate * reverseSign;
         this.setYRot(Mth.wrapDegrees(this.getYRot() + yawDelta));
 
-        // Player-driven vehicles smoothly align turret to hull heading; AI vehicles aim turret independently!
-        if (!this.aiControlled) {
-            this.turretYaw = Mth.rotLerp(0.35F, this.turretYaw, this.getYRot());
+        // Player-driven vehicles smoothly rotate their turret toward the player's independent mouse aim!
+        if (!this.aiControlled && this.hasDriverTurretTarget) {
+            this.turretYaw = Mth.rotLerp(0.32F, this.turretYaw, this.desiredDriverTurretYaw);
         }
 
         // Throttle & boost movement

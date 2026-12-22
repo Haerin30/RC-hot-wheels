@@ -66,7 +66,33 @@ public final class RcHudOverlay {
         RcMilitaryEntity mil = RcClientController.getActiveMilitary();
         if (mil != null && !mil.isRemoved()) {
             renderBottomRightMilitaryHud(gui, font, mil);
+            if (RcClientController.isRcCameraEnabled()) {
+                renderTankAimReticle(gui, mil);
+            }
+        } else if (car == null && RcClientController.isHoldingPairedStandbyController()) {
+            renderStandbyHint(gui, font);
         }
+    }
+
+    private static void renderStandbyHint(GuiGraphics gui, Font font) {
+        String text = "RC STANDBY • Right-Click to Start";
+        int w = font.width(text) + 12;
+        int x = gui.guiWidth() - w - 14;
+        int y = gui.guiHeight() - 28;
+        gui.fill(x, y, x + w, y + 16, 0xB810141C);
+        gui.fill(x, y, x + 2, y + 16, 0xFF28F0FF);
+        gui.drawString(font, text, x + 6, y + 4, 0xFFE6EEF8, true);
+    }
+
+    private static void renderTankAimReticle(GuiGraphics gui, RcMilitaryEntity mil) {
+        int cx = gui.guiWidth() / 2;
+        int cy = gui.guiHeight() / 2 - 12;
+        int col = mil.getReloadTicks() <= 0 ? 0xCC52FF5A : 0xCCFFBF26;
+        gui.fill(cx - 9, cy, cx - 3, cy + 1, col);
+        gui.fill(cx + 4, cy, cx + 10, cy + 1, col);
+        gui.fill(cx, cy - 9, cx + 1, cy - 3, col);
+        gui.fill(cx, cy + 4, cx + 1, cy + 10, col);
+        gui.fill(cx, cy, cx + 1, cy + 1, 0xFFFFFFFF);
     }
 
     private static void renderBattleHud(GuiGraphics gui, Font font, BattleHudPayload battle) {
@@ -104,8 +130,8 @@ public final class RcHudOverlay {
     }
 
     private static void renderBottomRightMilitaryHud(GuiGraphics gui, Font font, RcMilitaryEntity mil) {
-        int boxW = 118;
-        int boxH = 52;
+        int boxW = 132;
+        int boxH = 62;
         int x = gui.guiWidth() - boxW - 14;
         int y = gui.guiHeight() - boxH - 14;
 
@@ -132,6 +158,7 @@ public final class RcHudOverlay {
 
         String fireHint = reload <= 0 ? "SPACE/L-CLK: FIRE!" : "RELOADING...";
         gui.drawString(font, fireHint, x + 6, y + 40, reload <= 0 ? 0xFFFFE066 : 0xFFAAB4AE, true);
+        gui.drawString(font, "MOUSE: AIM TURRET", x + 6, y + 51, 0xFF88D8FF, true);
     }
 
     /**

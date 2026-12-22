@@ -3,6 +3,8 @@ package com.rchotwheels.network;
 import com.rchotwheels.RcHotWheelsMod;
 import com.rchotwheels.entity.RcCarEntity;
 import com.rchotwheels.entity.RcMilitaryEntity;
+import com.rchotwheels.event.BattleEventManager;
+import com.rchotwheels.event.RaceEventManager;
 import com.rchotwheels.item.RcControllerItem;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -20,7 +22,8 @@ public record RcInputPayload(
         float throttle,
         float steer,
         boolean drifting,
-        boolean boosting
+        boolean boosting,
+        float turretYaw
 ) implements CustomPacketPayload {
 
     public static final CustomPacketPayload.Type<RcInputPayload> TYPE =
@@ -32,6 +35,7 @@ public record RcInputPayload(
             ByteBufCodecs.FLOAT, RcInputPayload::steer,
             ByteBufCodecs.BOOL, RcInputPayload::drifting,
             ByteBufCodecs.BOOL, RcInputPayload::boosting,
+            ByteBufCodecs.FLOAT, RcInputPayload::turretYaw,
             RcInputPayload::new
     );
 
@@ -59,7 +63,8 @@ public record RcInputPayload(
                     car.clearDriverInput();
                     return;
                 }
-                if (isHoldingPairedController(player, car.getUUID())) {
+                if (isHoldingPairedController(player, car.getUUID())
+                        || RaceEventManager.isPlayerInRaceWith(player.getUUID(), car.getUUID())) {
                     car.applyDriverInput(player, payload.throttle(), payload.steer(), payload.drifting(), payload.boosting());
                 }
             } else if (target instanceof RcMilitaryEntity mil && !mil.isRemoved()) {
@@ -67,32 +72,32 @@ public record RcInputPayload(
                     mil.clearDriverInput();
                     return;
                 }
-                boolean isZeroInput = payload.throttle() == 0.0F
-                        && payload.steer() == 0.0F
-                        && !payload.drifting()
-                        && !payload.boosting();
-                if (isZeroInput) {
-                    mil.clearDriverInput();
-                    return;
-                }
-                if (isHoldingPairedController(player, mil.getUUID())) {
-                    // For RC Military vehicles, Space (drifting slot) = FIRE WEAPON!
-                    mil.applyDriverInput(player, payload.throttle(), payload.steer(), payload.drifting(), payload.boosting());
+                if (isHoldingPairedController(player, mil.getUUID())
+                        || BattleEventManager.isPlayerInBattleWith(player.getUUID(), mil.getUUID())) {
+                    // Always forward turretYaw even while stationary so commanders can aim 360° from cover!
+                    mil.applyDriverInput(
+                            player,
+                            payload.throttle(),
+                            payload.steer(),
+                            payload.drifting(),
+                            payload.boosting(),
+                            payload.turretYaw()
+                    );
                 }
             }
         });
     }
 
-    private static boolean isHoldingPairedController(ServerPlayer player, UUID carUuid) {
-        return matchesController(player.getMainHandItem(), carUuid)
-                || matchesController(player.getOffhandItem(), carUuid);
+    private static boolean isHoldingPairedController(ServerPlayer player, UUID vehicleUuid) {
+        return matchesController(player.getMainHandItem(), vehicleUuid)
+                || matchesController(player.getOffhandItem(), vehicleUuid);
     }
 
-    private static boolean matchesController(ItemStack stack, UUID carUuid) {
+    private static boolean matchesController(ItemStack stack, UUID vehicleUuid) {
         if (!(stack.getItem() instanceof RcControllerItem)) {
             return false;
         }
         UUID linked = RcControllerItem.getLinkedCarUuid(stack);
-        return carUuid.equals(linked);
+        return vehicleUuid.equals(linked);
     }
 }
