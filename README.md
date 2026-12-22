@@ -63,7 +63,7 @@ Requires **Java 21** (automatically provisioned via Gradle toolchains if needed)
 ./gradlew build
 ```
 
-The compiled mod JAR will be output to `build/libs/rchotwheels-1.6.0.jar`.
+The compiled mod JAR will be output to `build/libs/rchotwheels-1.6.1.jar`.
 
 To test directly in a dev client:
 

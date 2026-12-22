@@ -10,11 +10,13 @@ import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.Input;
+import net.minecraft.core.SectionPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.client.event.CalculateDetachedCameraDistanceEvent;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
@@ -22,6 +24,7 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
@@ -38,6 +41,8 @@ public final class RcClientController {
     private static boolean hasPendingInput = false;
 
     private static boolean rcCameraEnabled = false;
+    private static @Nullable Vec3 clientAnchorPos = null;
+    private static int exitFloorWaitTicks = 0;
     private static CameraType savedCameraType = CameraType.FIRST_PERSON;
     private static float smoothCamYaw = 0.0F;
     private static float smoothCamDistance = 2.4F;
@@ -77,6 +82,8 @@ public final class RcClientController {
         if (enable && activeCar != null && !activeCar.isRemoved()) {
             if (!rcCameraEnabled) {
                 savedCameraType = mc.options.getCameraType();
+                clientAnchorPos = mc.player.position();
+                exitFloorWaitTicks = 0;
                 smoothCamYaw = activeCar.getYRot();
                 smoothCamDistance = 2.4F;
                 smoothBoostFov = 0.0F;
@@ -100,6 +107,7 @@ public final class RcClientController {
             if (rcCameraEnabled || mc.getCameraEntity() instanceof RcCarEntity) {
                 rcCameraEnabled = false;
                 cameraYawInitialized = false;
+                exitFloorWaitTicks = 25; // Keep local player safely frozen until standing floor chunk finishes streaming back!
                 mc.setCameraEntity(mc.player);
                 mc.options.setCameraType(savedCameraType);
                 if (mc.getConnection() != null) {
@@ -322,6 +330,50 @@ public final class RcClientController {
     }
 
     @SubscribeEvent
+    public static void onLocalPlayerTickPre(PlayerTickEvent.Pre event) {
+        Minecraft mc = Minecraft.getInstance();
+        Player player = event.getEntity();
+        if (player != mc.player || !player.level().isClientSide || clientAnchorPos == null) {
+            return;
+        }
+        if (rcCameraEnabled || exitFloorWaitTicks > 0) {
+            // Prevent client-side gravity from pulling the standing character into the void when the
+            // client's chunk cache is shifted far away around the RC Follow-Camera!
+            player.setDeltaMovement(Vec3.ZERO);
+            player.fallDistance = 0.0F;
+            player.setPos(clientAnchorPos.x, clientAnchorPos.y, clientAnchorPos.z);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onLocalPlayerTickPost(PlayerTickEvent.Post event) {
+        Minecraft mc = Minecraft.getInstance();
+        Player player = event.getEntity();
+        if (player != mc.player || !player.level().isClientSide || clientAnchorPos == null) {
+            return;
+        }
+        if (rcCameraEnabled) {
+            player.setDeltaMovement(Vec3.ZERO);
+            player.fallDistance = 0.0F;
+            player.setPos(clientAnchorPos.x, clientAnchorPos.y, clientAnchorPos.z);
+        } else if (exitFloorWaitTicks > 0) {
+            player.setDeltaMovement(Vec3.ZERO);
+            player.fallDistance = 0.0F;
+            player.setPos(clientAnchorPos.x, clientAnchorPos.y, clientAnchorPos.z);
+            exitFloorWaitTicks--;
+
+            // Release early once the floor chunk under the player's feet has finished streaming back!
+            int chunkX = SectionPos.blockToSectionCoord(clientAnchorPos.x);
+            int chunkZ = SectionPos.blockToSectionCoord(clientAnchorPos.z);
+            boolean floorChunkReady = mc.level != null && mc.level.getChunkSource().hasChunk(chunkX, chunkZ);
+            if ((floorChunkReady && exitFloorWaitTicks <= 20) || exitFloorWaitTicks <= 0) {
+                exitFloorWaitTicks = 0;
+                clientAnchorPos = null;
+            }
+        }
+    }
+
+    @SubscribeEvent
     public static void onLogout(ClientPlayerNetworkEvent.LoggingOut event) {
         resetState();
     }
@@ -330,6 +382,8 @@ public final class RcClientController {
         activeCar = null;
         lastControlledEntityId = -1;
         rcCameraEnabled = false;
+        clientAnchorPos = null;
+        exitFloorWaitTicks = 0;
         cameraYawInitialized = false;
         hasPendingInput = false;
         CardUnboxAnimation.clear();
