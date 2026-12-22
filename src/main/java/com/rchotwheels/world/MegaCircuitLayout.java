@@ -54,9 +54,42 @@ public final class MegaCircuitLayout {
 
     private static final int SAMPLES = 680;
 
+    private static volatile boolean[][] cachedFootprintMask;
+
     private record SplinePoint(double x, double z, double tx, double tz, double curvature) {}
 
     private MegaCircuitLayout() {}
+
+    /**
+     * Returns the exact organic curved 101x101 stadium footprint mask [lx + HALF_X][lz + HALF_Z].
+     */
+    public static boolean[][] getFootprintMask() {
+        boolean[][] mask = cachedFootprintMask;
+        if (mask != null) {
+            return mask;
+        }
+        List<SplinePoint> spline = sampleClosedSpline();
+        int width = HALF_X * 2 + 1;
+        int depth = HALF_Z * 2 + 1;
+        boolean[][] computed = new boolean[width][depth];
+        for (int lx = -HALF_X; lx <= HALF_X; lx++) {
+            for (int lz = -HALF_Z; lz <= HALF_Z; lz++) {
+                double minDistSqr = Double.MAX_VALUE;
+                for (SplinePoint sp : spline) {
+                    double dx = lx - sp.x;
+                    double dz = lz - sp.z;
+                    double d2 = dx * dx + dz * dz;
+                    if (d2 < minDistSqr) {
+                        minDistSqr = d2;
+                    }
+                }
+                boolean insideLoop = isPointInsidePolygon(lx, lz, spline);
+                computed[lx + HALF_X][lz + HALF_Z] = insideLoop || Math.sqrt(minDistSqr) <= 7.2;
+            }
+        }
+        cachedFootprintMask = computed;
+        return computed;
+    }
 
     public static List<GrandPrixArenaLayout.Placement> generate(BlockPos centerGround, Direction facing) {
         List<SplinePoint> spline = sampleClosedSpline();

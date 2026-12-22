@@ -20,6 +20,7 @@ Drive miniature RC Hot Wheels cars around your Minecraft 1.21.1 world with arcad
   - **Right-click the RC Race Organizer** to launch a live **3-Lap Grand Prix Race against 3 AI Rival RC Cars** — features starting grid alignment, balanced race-mode speed tuning for smooth cornering, F1 `3-2-1-GO!` countdown, 5-second arena-wide firework displays on both race start and finish, checkpoint guide beacons, live position/lap/time telemetry, **Emerald podium prizes (`12 / 6 / 3 / 1 Emeralds`)**, and **placeable 3D Racing Trophies** (**Diamond Trophy** for 1st, **Gold Trophy** for 2nd, **Bronze Trophy** for 3rd)!
   - **Sneak + Right-click** the Organizer to open their race-supply trade menu (or cancel an active race).
 - **Live Villager Curved Grand Prix & 101×101 Mega Circuit Blueprints**:
+  - **Blueprint Site Validation & Confirmation Popup**: Right-clicking ground with either Arena Blueprint scans the exact organic curved footprint for player bases, chests, workstations, beds, existing arenas, villagers/pets/displays, and unloaded chunks, outlines the perimeter with colored preview particles, and opens a **Cancel / Proceed** confirmation popup (with a safety cooldown if base structures are detected) so you never accidentally flatten your base!
   - **Grand Prix Arena Blueprint (`55×47`)**: Buy from the **RC Hot Wheels Dealer** (or craft) and right-click open ground — a nearby villager builds a curved 5-lane Grand Prix stadium live block-by-block with continuous 1-block-tall F1 trackside guardrails on both sides of the road, mob-proof recessed stadium lighting, sweeping turns, an East S-curve chicane, West carousel bowl, Start/Finish arch, bleachers, orange booster express lane, stunt ramps, and a Pit Lane pavilion.
   - **World Championship Mega Blueprint (`101×101`)**: Massive 7-lane asymmetrical F1/Hot Wheels mega circuit with continuous trackside guardrails on every road edge, full mob-proof lighting (recessed curb LEDs, turf uplight grid & 22 floodlight towers), a Monza hairpin, East Triple-Apex S-curves, 35-block South Orange Track + 5 Turbo Boosters, South-West Spoon Curve, West Chicane, twin main grandstands, a Packed Ice drift pad, dual mega stunt jump lanes, and a Grand Pit Showroom (2× RC Stalls + 6× Glass Display Cases)!
 - **Auto-Curving Race Track & Asphalt Road System**:
@@ -70,7 +71,7 @@ Requires **Java 21** (automatically provisioned via Gradle toolchains if needed)
 ./gradlew build
 ```
 
-The compiled mod JAR will be output to `build/libs/rchotwheels-1.12.0.jar`.
+The compiled mod JAR will be output to `build/libs/rchotwheels-1.13.0.jar`.
 
 To test directly in a dev client:
 

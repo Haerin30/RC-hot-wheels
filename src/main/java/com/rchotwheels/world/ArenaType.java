@@ -109,6 +109,21 @@ public enum ArenaType {
         return depth;
     }
 
+    public int getHalfX() {
+        return width / 2;
+    }
+
+    public int getHalfZ() {
+        return depth / 2;
+    }
+
+    public boolean[][] getFootprintMask() {
+        return switch (this) {
+            case GRAND_PRIX -> GrandPrixArenaLayout.getFootprintMask();
+            case MEGA_CIRCUIT -> MegaCircuitLayout.getFootprintMask();
+        };
+    }
+
     public int getClearPerTick() {
         return clearPerTick;
     }
