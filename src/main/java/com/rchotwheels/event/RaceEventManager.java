@@ -6,6 +6,7 @@ import com.rchotwheels.entity.RcCarEntity;
 import com.rchotwheels.item.RcControllerItem;
 import com.rchotwheels.network.RaceHudPayload;
 import com.rchotwheels.registry.ModEntities;
+import com.rchotwheels.registry.ModItems;
 import com.rchotwheels.registry.ModVillagers;
 import com.rchotwheels.world.ArenaType;
 import com.rchotwheels.world.GrandPrixArenaLayout;
@@ -511,19 +512,45 @@ public final class RaceEventManager {
             player.drop(prize, false);
         }
 
+        // Award a placeable 3D Grand Prix Trophy for podium finishes (1st = Diamond, 2nd = Gold, 3rd = Bronze)!
+        ItemStack trophy = switch (rank) {
+            case 1 -> new ItemStack(ModItems.DIAMOND_TROPHY.get(), 1);
+            case 2 -> new ItemStack(ModItems.GOLD_TROPHY.get(), 1);
+            case 3 -> new ItemStack(ModItems.BRONZE_TROPHY.get(), 1);
+            default -> ItemStack.EMPTY;
+        };
+        if (!trophy.isEmpty() && !player.getInventory().add(trophy)) {
+            player.drop(trophy, false);
+        }
+
         String timeStr = formatTime(race.elapsedRaceTicks);
-        ChatFormatting color = (rank == 1) ? ChatFormatting.GOLD : (rank == 2 ? ChatFormatting.AQUA : ChatFormatting.GREEN);
-        player.sendSystemMessage(Component.translatable(
-                "message.rchotwheels.race_finish",
-                formatOrdinal(rank),
-                timeStr,
-                emeralds
-        ).withStyle(color, ChatFormatting.BOLD));
-        player.displayClientMessage(
-                Component.literal(formatOrdinal(rank) + " PLACE! (" + timeStr + ") +" + emeralds + " Emeralds!")
-                        .withStyle(color, ChatFormatting.BOLD),
-                true
-        );
+        ChatFormatting color = (rank == 1) ? ChatFormatting.AQUA : (rank == 2 ? ChatFormatting.YELLOW : ChatFormatting.GOLD);
+        if (!trophy.isEmpty()) {
+            player.sendSystemMessage(Component.translatable(
+                    "message.rchotwheels.race_finish_trophy",
+                    formatOrdinal(rank),
+                    timeStr,
+                    emeralds,
+                    trophy.getHoverName()
+            ).withStyle(color, ChatFormatting.BOLD));
+            player.displayClientMessage(
+                    Component.literal(formatOrdinal(rank) + " PLACE! (" + timeStr + ") +" + emeralds + " Emeralds + " + trophy.getHoverName().getString() + "!")
+                            .withStyle(color, ChatFormatting.BOLD),
+                    true
+            );
+        } else {
+            player.sendSystemMessage(Component.translatable(
+                    "message.rchotwheels.race_finish",
+                    formatOrdinal(rank),
+                    timeStr,
+                    emeralds
+            ).withStyle(ChatFormatting.GREEN, ChatFormatting.BOLD));
+            player.displayClientMessage(
+                    Component.literal(formatOrdinal(rank) + " PLACE! (" + timeStr + ") +" + emeralds + " Emeralds!")
+                            .withStyle(ChatFormatting.GREEN, ChatFormatting.BOLD),
+                    true
+            );
+        }
 
         race.level.playSound(null, player.blockPosition(),
                 rank == 1 ? SoundEvents.UI_TOAST_CHALLENGE_COMPLETE : SoundEvents.PLAYER_LEVELUP,

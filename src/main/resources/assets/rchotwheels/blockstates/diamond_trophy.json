@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": { "model": "rchotwheels:block/diamond_trophy" },
+    "facing=east":  { "model": "rchotwheels:block/diamond_trophy", "y": 90 },
+    "facing=south": { "model": "rchotwheels:block/diamond_trophy", "y": 180 },
+    "facing=west":  { "model": "rchotwheels:block/diamond_trophy", "y": 270 }
+  }
+}

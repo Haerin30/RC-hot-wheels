@@ -9,6 +9,7 @@ import com.rchotwheels.block.RcGlassCaseBlock;
 import com.rchotwheels.block.RcStallBlock;
 import com.rchotwheels.block.TrackBoostPadBlock;
 import com.rchotwheels.block.TrackRampBlock;
+import com.rchotwheels.block.TrophyBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
@@ -90,6 +91,35 @@ public final class ModBlocks {
                     .strength(2.5F)
                     .sound(SoundType.WOOD)
                     .lightLevel(state -> 6)
+                    .noOcclusion())
+    );
+
+    public static final DeferredBlock<TrophyBlock> BRONZE_TROPHY = BLOCKS.register(
+            "bronze_trophy",
+            () -> new TrophyBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_ORANGE)
+                    .strength(1.5F)
+                    .sound(SoundType.METAL)
+                    .noOcclusion())
+    );
+
+    public static final DeferredBlock<TrophyBlock> GOLD_TROPHY = BLOCKS.register(
+            "gold_trophy",
+            () -> new TrophyBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.GOLD)
+                    .strength(1.5F)
+                    .sound(SoundType.METAL)
+                    .lightLevel(state -> 5)
+                    .noOcclusion())
+    );
+
+    public static final DeferredBlock<TrophyBlock> DIAMOND_TROPHY = BLOCKS.register(
+            "diamond_trophy",
+            () -> new TrophyBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.DIAMOND)
+                    .strength(1.8F)
+                    .sound(SoundType.AMETHYST)
+                    .lightLevel(state -> 8)
                     .noOcclusion())
     );
 
