@@ -415,11 +415,11 @@ public final class RcClientController {
         float partialTick = (float) event.getPartialTick();
 
         if (camEnt instanceof RcMilitaryEntity) {
-            // Free 360° mouse-driven orbit camera synced with turret aim!
+            // Free 360° mouse-driven orbit camera elevated cleanly above the turret & radar dish!
             float aimYaw = Mth.rotLerp(partialTick, mc.player.yRotO, mc.player.getYRot());
             float aimPitch = Mth.lerp(partialTick, mc.player.xRotO, mc.player.getXRot());
             event.setYaw(aimYaw);
-            event.setPitch(Mth.clamp(16.0F + aimPitch * 0.45F, 5.0F, 42.0F));
+            event.setPitch(Mth.clamp(19.0F + aimPitch * 0.45F, 8.0F, 44.0F));
             event.setRoll(0.0F);
             return;
         }
@@ -461,7 +461,7 @@ public final class RcClientController {
         lastDistFrameNanos = now;
 
         boolean boosting = (camEnt instanceof RcCarEntity c && c.isBoosting()) || (camEnt instanceof RcMilitaryEntity m && m.isBoosting());
-        float baseDist = (camEnt instanceof RcMilitaryEntity) ? 3.15F : 2.35F;
+        float baseDist = (camEnt instanceof RcMilitaryEntity) ? 3.55F : 2.35F;
         float targetDist = boosting ? (baseDist + 0.45F) : baseDist;
         float alpha = 1.0F - (float) Math.exp(-6.0 * dt);
         smoothCamDistance = Mth.lerp(alpha, smoothCamDistance, targetDist);

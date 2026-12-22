@@ -38,7 +38,7 @@ public final class ModEntities {
             ENTITY_TYPES.register("rc_military", () ->
                     EntityType.Builder.<RcMilitaryEntity>of(RcMilitaryEntity::new, MobCategory.MISC)
                             .sized(0.88F, 0.56F)
-                            .eyeHeight(0.42F)
+                            .eyeHeight(1.02F)
                             .clientTrackingRange(64)
                             .updateInterval(1)
                             .build(RcHotWheelsMod.id("rc_military").toString())
