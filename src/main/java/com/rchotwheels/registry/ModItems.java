@@ -6,7 +6,9 @@ import com.rchotwheels.item.ArenaBlueprintItem;
 import com.rchotwheels.item.CardedCarItem;
 import com.rchotwheels.item.RcCarItem;
 import com.rchotwheels.item.RcControllerItem;
+import com.rchotwheels.item.TrophyBlockItem;
 import com.rchotwheels.world.ArenaType;
+import net.minecraft.ChatFormatting;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.neoforged.neoforge.registries.DeferredItem;
@@ -65,6 +67,18 @@ public final class ModItems {
 
     public static final DeferredItem<ArenaBlueprintItem> MEGA_ARENA_BLUEPRINT =
             ITEMS.register("mega_arena_blueprint", () -> new ArenaBlueprintItem(ArenaType.MEGA_CIRCUIT, new Item.Properties().stacksTo(4)));
+
+    public static final DeferredItem<TrophyBlockItem> BRONZE_TROPHY =
+            ITEMS.register("bronze_trophy", () -> new TrophyBlockItem(
+                    ModBlocks.BRONZE_TROPHY.get(), new Item.Properties().stacksTo(16), "bronze", ChatFormatting.GOLD, false));
+
+    public static final DeferredItem<TrophyBlockItem> GOLD_TROPHY =
+            ITEMS.register("gold_trophy", () -> new TrophyBlockItem(
+                    ModBlocks.GOLD_TROPHY.get(), new Item.Properties().stacksTo(16), "gold", ChatFormatting.YELLOW, false));
+
+    public static final DeferredItem<TrophyBlockItem> DIAMOND_TROPHY =
+            ITEMS.register("diamond_trophy", () -> new TrophyBlockItem(
+                    ModBlocks.DIAMOND_TROPHY.get(), new Item.Properties().stacksTo(16), "diamond", ChatFormatting.AQUA, true));
 
     public static RcCarItem getCarItem(CarVariant variant) {
         return CAR_ITEMS.get(variant).get();

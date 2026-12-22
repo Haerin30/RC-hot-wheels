@@ -17,7 +17,7 @@ Drive miniature RC Hot Wheels cars around your Minecraft 1.21.1 world with arcad
   - **Unbox & Drive**: Hold Right-click in the air (or Sneak + Hold Right-click) to rip open the blister pack with a tearing/peeling animation, flying cardboard crumbs, and an elastic collector reveal!
 - **RC Race Organizer Villager & Live 3-Lap Grand Prix Events**:
   - Craft a **Race Control Podium** (or use the one built automatically inside every Grand Prix & 101×101 Mega Circuit stadium!) to assign an **RC Race Organizer** villager.
-  - **Right-click the RC Race Organizer** to launch a live **3-Lap Grand Prix Race against 3 AI Rival RC Cars** — features starting grid alignment, balanced race-mode speed tuning for smooth cornering, F1 `3-2-1-GO!` countdown, 5-second arena-wide firework displays on both race start and finish, checkpoint guide beacons, live position/lap/time telemetry, and **Emerald podium prizes (`12 / 6 / 3 / 1 Emeralds`)**!
+  - **Right-click the RC Race Organizer** to launch a live **3-Lap Grand Prix Race against 3 AI Rival RC Cars** — features starting grid alignment, balanced race-mode speed tuning for smooth cornering, F1 `3-2-1-GO!` countdown, 5-second arena-wide firework displays on both race start and finish, checkpoint guide beacons, live position/lap/time telemetry, **Emerald podium prizes (`12 / 6 / 3 / 1 Emeralds`)**, and **placeable 3D Racing Trophies** (**Diamond Trophy** for 1st, **Gold Trophy** for 2nd, **Bronze Trophy** for 3rd)!
   - **Sneak + Right-click** the Organizer to open their race-supply trade menu (or cancel an active race).
 - **Live Villager Curved Grand Prix & 101×101 Mega Circuit Blueprints**:
   - **Grand Prix Arena Blueprint (`55×47`)**: Buy from the **RC Hot Wheels Dealer** (or craft) and right-click open ground — a nearby villager builds a curved 5-lane Grand Prix stadium live block-by-block with continuous 1-block-tall F1 trackside guardrails on both sides of the road, mob-proof recessed stadium lighting, sweeping turns, an East S-curve chicane, West carousel bowl, Start/Finish arch, bleachers, orange booster express lane, stunt ramps, and a Pit Lane pavilion.
@@ -70,7 +70,7 @@ Requires **Java 21** (automatically provisioned via Gradle toolchains if needed)
 ./gradlew build
 ```
 
-The compiled mod JAR will be output to `build/libs/rchotwheels-1.11.1.jar`.
+The compiled mod JAR will be output to `build/libs/rchotwheels-1.12.0.jar`.
 
 To test directly in a dev client:
 

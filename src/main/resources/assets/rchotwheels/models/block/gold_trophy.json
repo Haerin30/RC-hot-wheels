@@ -1,0 +1,4 @@
+{
+  "parent": "rchotwheels:block/trophy_base",
+  "textures": { "metal": "rchotwheels:block/gold_trophy" }
+}

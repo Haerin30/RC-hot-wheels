@@ -5,6 +5,9 @@
     "rchotwheels:hotwheels_track",
     "rchotwheels:track_boost_pad",
     "rchotwheels:track_ramp",
-    "rchotwheels:asphalt_road"
+    "rchotwheels:asphalt_road",
+    "rchotwheels:bronze_trophy",
+    "rchotwheels:gold_trophy",
+    "rchotwheels:diamond_trophy"
   ]
 }
