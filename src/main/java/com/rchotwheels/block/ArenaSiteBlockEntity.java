@@ -75,7 +75,9 @@ public class ArenaSiteBlockEntity extends BlockEntity {
     private void recruitOrSpawnBuilder(ServerLevel level) {
         AABB search = new AABB(this.worldPosition).inflate(44.0, 16.0, 44.0);
         List<Villager> villagers = level.getEntitiesOfClass(Villager.class, search,
-                v -> !v.isRemoved() && !v.isBaby() && !v.getTags().contains(BUILDING_TAG));
+                v -> !v.isRemoved() && !v.isBaby()
+                        && !v.getTags().contains(BUILDING_TAG)
+                        && !v.getTags().contains(RacePodiumBlockEntity.ARENA_PLAYER_TAG));
 
         Villager chosen = villagers.stream()
                 .min(Comparator

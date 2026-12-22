@@ -97,6 +97,32 @@ public enum ArenaType {
         return worldPts;
     }
 
+    /**
+     * Returns 4 open infield trackside spots where ambient Villager RC Players stand & drive their RC cars.
+     */
+    public List<BlockPos> getArenaPlayerSpots(BlockPos centerGround, Direction facing) {
+        int[][] local = switch (this) {
+            case GRAND_PRIX -> new int[][]{
+                    {-9, -10}, // North-West pitside overlook
+                    { 6, -10}, // North-East start-straight overlook
+                    {-12,  9}, // South-West carousel overlook
+                    { 6,  10}  // South-East chicane overlook
+            };
+            case MEGA_CIRCUIT -> new int[][]{
+                    {-14, -28}, // North-West main straight overlook
+                    { 14, -28}, // North-East Turn 1 overlook
+                    {-18,  24}, // South-West spoon curve overlook
+                    { 18,  24}  // South-East parabolica overlook
+            };
+        };
+
+        List<BlockPos> spots = new ArrayList<>(local.length);
+        for (int[] p : local) {
+            spots.add(GrandPrixArenaLayout.toWorld(centerGround, p[0], 1, p[1], facing));
+        }
+        return spots;
+    }
+
     public String getId() {
         return id;
     }

@@ -1,14 +1,19 @@
 package com.rchotwheels.block;
 
 import com.mojang.serialization.MapCodec;
+import com.rchotwheels.registry.ModBlockEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.phys.shapes.CollisionContext;
@@ -17,7 +22,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Job-site block for the RC Race Organizer villager!
+ * Job-site block for the RC Race Organizer villager, also managing the 4 ambient
+ * Villager RC Players hanging out and driving miniature RC cars around the arena!
  */
 public class RacePodiumBlock extends HorizontalDirectionalBlock implements EntityBlock {
     public static final MapCodec<RacePodiumBlock> CODEC = simpleCodec(RacePodiumBlock::new);
@@ -54,5 +60,25 @@ public class RacePodiumBlock extends HorizontalDirectionalBlock implements Entit
     @Override
     public @Nullable BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
         return new RacePodiumBlockEntity(pos, state);
+    }
+
+    @Override
+    public @Nullable <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
+        if (level.isClientSide) {
+            return null;
+        }
+        return type == ModBlockEntities.RACE_PODIUM.get()
+                ? (lvl, p, st, be) -> RacePodiumBlockEntity.serverTick(lvl, p, st, (RacePodiumBlockEntity) be)
+                : null;
+    }
+
+    @Override
+    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
+        if (!state.is(newState.getBlock()) && level instanceof ServerLevel serverLevel) {
+            if (level.getBlockEntity(pos) instanceof RacePodiumBlockEntity podiumBe) {
+                podiumBe.cleanupAmbientCars(serverLevel);
+            }
+        }
+        super.onRemove(state, level, pos, newState, movedByPiston);
     }
 }

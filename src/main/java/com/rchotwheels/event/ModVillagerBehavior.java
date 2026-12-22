@@ -2,6 +2,7 @@ package com.rchotwheels.event;
 
 import com.rchotwheels.block.ArenaSiteBlockEntity;
 import com.rchotwheels.block.RacePodiumBlock;
+import com.rchotwheels.block.RacePodiumBlockEntity;
 import com.rchotwheels.block.RcStallBlock;
 import com.rchotwheels.registry.ModBlocks;
 import com.rchotwheels.registry.ModVillagers;
@@ -84,7 +85,8 @@ public final class ModVillagerBehavior {
         VillagerProfession prof = villager.getVillagerData().getProfession();
         boolean isDealer = prof == ModVillagers.RC_DEALER.get();
         boolean isOrganizer = prof == ModVillagers.RACE_ORGANIZER.get();
-        if (!isDealer && !isOrganizer) {
+        boolean isArenaPlayer = villager.getTags().contains(RacePodiumBlockEntity.ARENA_PLAYER_TAG);
+        if (!isDealer && !isOrganizer && !isArenaPlayer) {
             return;
         }
 
@@ -102,8 +104,8 @@ public final class ModVillagerBehavior {
             }
         }
 
-        // Job-site tethering (checked once per second)
-        if (villager.tickCount % 20 != 0) {
+        // Job-site tethering (checked once per second for Dealers & Organizers)
+        if (villager.tickCount % 20 != 0 || isArenaPlayer) {
             return;
         }
         if (villager.getTags().contains(ArenaSiteBlockEntity.BUILDING_TAG)) {
@@ -152,7 +154,9 @@ public final class ModVillagerBehavior {
 
     private static boolean isRcStaff(Villager villager) {
         VillagerProfession prof = villager.getVillagerData().getProfession();
-        return prof == ModVillagers.RC_DEALER.get() || prof == ModVillagers.RACE_ORGANIZER.get();
+        return prof == ModVillagers.RC_DEALER.get()
+                || prof == ModVillagers.RACE_ORGANIZER.get()
+                || villager.getTags().contains(RacePodiumBlockEntity.ARENA_PLAYER_TAG);
     }
 
     private static boolean isHostileThreat(LivingEntity entity, Villager villager) {
