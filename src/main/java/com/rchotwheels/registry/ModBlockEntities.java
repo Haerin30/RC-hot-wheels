@@ -2,6 +2,7 @@ package com.rchotwheels.registry;
 
 import com.rchotwheels.RcHotWheelsMod;
 import com.rchotwheels.block.ArenaSiteBlockEntity;
+import com.rchotwheels.block.RacePodiumBlockEntity;
 import com.rchotwheels.block.RcGlassCaseBlockEntity;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -22,6 +23,12 @@ public final class ModBlockEntities {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ArenaSiteBlockEntity>> ARENA_SITE =
             BLOCK_ENTITY_TYPES.register("arena_site", () ->
                     BlockEntityType.Builder.of(ArenaSiteBlockEntity::new, ModBlocks.ARENA_SITE.get()).build(null)
+            );
+
+    @SuppressWarnings("DataFlowIssue")
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<RacePodiumBlockEntity>> RACE_PODIUM =
+            BLOCK_ENTITY_TYPES.register("race_podium", () ->
+                    BlockEntityType.Builder.of(RacePodiumBlockEntity::new, ModBlocks.RACE_PODIUM.get()).build(null)
             );
 
     private ModBlockEntities() {}

@@ -4,6 +4,7 @@ import com.rchotwheels.RcHotWheelsMod;
 import com.rchotwheels.block.ArenaSiteBlock;
 import com.rchotwheels.block.AsphaltRoadBlock;
 import com.rchotwheels.block.HotWheelsTrackBlock;
+import com.rchotwheels.block.RacePodiumBlock;
 import com.rchotwheels.block.RcGlassCaseBlock;
 import com.rchotwheels.block.RcStallBlock;
 import com.rchotwheels.block.TrackBoostPadBlock;
@@ -79,6 +80,16 @@ public final class ModBlocks {
                     .strength(1.0F)
                     .sound(SoundType.WOOD)
                     .lightLevel(state -> 10)
+                    .noOcclusion())
+    );
+
+    public static final DeferredBlock<RacePodiumBlock> RACE_PODIUM = BLOCKS.register(
+            "race_podium",
+            () -> new RacePodiumBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_BLACK)
+                    .strength(2.5F)
+                    .sound(SoundType.WOOD)
+                    .lightLevel(state -> 6)
                     .noOcclusion())
     );
 

@@ -19,6 +19,10 @@ public final class ModVillagerTrades {
 
     @SubscribeEvent
     public static void onVillagerTrades(VillagerTradesEvent event) {
+        if (event.getType() == ModVillagers.RACE_ORGANIZER.get()) {
+            addOrganizerTrades(event.getTrades());
+            return;
+        }
         if (event.getType() != ModVillagers.RC_DEALER.get()) {
             return;
         }
@@ -172,6 +176,59 @@ public final class ModVillagerTrades {
                 new ItemStack(ModItems.RC_STALL.get(), 1),
                 6,
                 25,
+                0.05F
+        ));
+    }
+
+    private static void addOrganizerTrades(Int2ObjectMap<List<VillagerTrades.ItemListing>> trades) {
+        // Race Organizer trades (accessible via Sneak + Right-Click when no race is running!)
+        trades.get(1).add((trader, rand) -> new MerchantOffer(
+                new ItemCost(Items.EMERALD, 2),
+                new ItemStack(Items.FIREWORK_ROCKET, 8),
+                12,
+                5,
+                0.05F
+        ));
+        trades.get(1).add((trader, rand) -> new MerchantOffer(
+                new ItemCost(Items.EMERALD, 3),
+                new ItemStack(ModItems.HOTWHEELS_TRACK.get(), 16),
+                12,
+                5,
+                0.05F
+        ));
+        trades.get(2).add((trader, rand) -> new MerchantOffer(
+                new ItemCost(Items.EMERALD, 4),
+                new ItemStack(ModItems.TRACK_BOOST_PAD.get(), 2),
+                10,
+                10,
+                0.05F
+        ));
+        trades.get(2).add((trader, rand) -> new MerchantOffer(
+                new ItemCost(Items.EMERALD, 4),
+                new ItemStack(ModItems.TRACK_RAMP.get(), 2),
+                10,
+                10,
+                0.05F
+        ));
+        trades.get(3).add((trader, rand) -> new MerchantOffer(
+                new ItemCost(Items.EMERALD, 14),
+                new ItemStack(ModItems.ARENA_BLUEPRINT.get(), 1),
+                4,
+                15,
+                0.05F
+        ));
+        trades.get(4).add((trader, rand) -> new MerchantOffer(
+                new ItemCost(Items.EMERALD, 24),
+                new ItemStack(ModItems.MEGA_ARENA_BLUEPRINT.get(), 1),
+                3,
+                25,
+                0.05F
+        ));
+        trades.get(5).add((trader, rand) -> new MerchantOffer(
+                new ItemCost(Items.EMERALD, 20),
+                new ItemStack(ModItems.getCardedItem(CarVariant.F1_RACER), 1),
+                4,
+                30,
                 0.05F
         ));
     }

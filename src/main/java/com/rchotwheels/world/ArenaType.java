@@ -2,13 +2,15 @@ package com.rchotwheels.world;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.phys.Vec3;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
 public enum ArenaType {
-    GRAND_PRIX("grand_prix", 55, 47, 140, 34, -2, -8, -1, -15),
-    MEGA_CIRCUIT("mega_circuit", 101, 101, 320, 90, 0, -22, 0, -36);
+    GRAND_PRIX("grand_prix", 55, 47, 140, 34, -2, -8, -1, -15, 1, -11),
+    MEGA_CIRCUIT("mega_circuit", 101, 101, 320, 90, 0, -22, 0, -36, 2, -30);
 
     private final String id;
     private final int width;
@@ -19,9 +21,12 @@ public enum ArenaType {
     private final int pitLocalZ;
     private final int archLocalX;
     private final int archLocalZ;
+    private final int podiumLocalX;
+    private final int podiumLocalZ;
 
     ArenaType(String id, int width, int depth, int clearPerTick, int buildPerTick,
-              int pitLocalX, int pitLocalZ, int archLocalX, int archLocalZ) {
+              int pitLocalX, int pitLocalZ, int archLocalX, int archLocalZ,
+              int podiumLocalX, int podiumLocalZ) {
         this.id = id;
         this.width = width;
         this.depth = depth;
@@ -31,6 +36,65 @@ public enum ArenaType {
         this.pitLocalZ = pitLocalZ;
         this.archLocalX = archLocalX;
         this.archLocalZ = archLocalZ;
+        this.podiumLocalX = podiumLocalX;
+        this.podiumLocalZ = podiumLocalZ;
+    }
+
+    public int getPodiumLocalX() {
+        return podiumLocalX;
+    }
+
+    public int getPodiumLocalZ() {
+        return podiumLocalZ;
+    }
+
+    /**
+     * Ordered racing waypoints around the circuit (starting just after Start/Finish, clockwise!)
+     * used by both checkpoint validation and AI rival RC racers!
+     */
+    public List<Vec3> getRaceWaypoints(BlockPos centerGround, Direction facing) {
+        double[][] local = switch (this) {
+            case GRAND_PRIX -> new double[][]{
+                    { -1.0, -15.0}, // Start/Finish Gate (index 0)
+                    { 11.0, -15.0},
+                    { 20.0, -10.0},
+                    { 21.0,  -2.0},
+                    { 13.0,   2.0},
+                    { 12.0,   8.0},
+                    { 18.0,  14.5},
+                    {  6.0,  17.0},
+                    {-10.0,  17.0},
+                    {-20.5,  10.0},
+                    {-21.5,  -4.0},
+                    {-13.0, -15.0}
+            };
+            case MEGA_CIRCUIT -> new double[][]{
+                    {  0.0, -36.0}, // Start/Finish Gate (index 0)
+                    { 22.0, -36.0},
+                    { 39.0, -28.0},
+                    { 42.0, -14.0},
+                    { 28.0,  -4.0},
+                    { 39.0,   9.0},
+                    { 26.0,  22.0},
+                    { 34.0,  34.0},
+                    { 14.0,  38.0},
+                    { -6.0,  38.0},
+                    {-24.0,  38.0},
+                    {-40.0,  30.0},
+                    {-43.0,  14.0},
+                    {-30.0,   2.0},
+                    {-41.0, -14.0},
+                    {-37.0, -29.0},
+                    {-24.0, -36.0}
+            };
+        };
+
+        List<Vec3> worldPts = new ArrayList<>(local.length);
+        for (double[] p : local) {
+            BlockPos bp = GrandPrixArenaLayout.toWorld(centerGround, (int) Math.round(p[0]), 1, (int) Math.round(p[1]), facing);
+            worldPts.add(new Vec3(bp.getX() + 0.5, bp.getY() + 0.05, bp.getZ() + 0.5));
+        }
+        return worldPts;
     }
 
     public String getId() {

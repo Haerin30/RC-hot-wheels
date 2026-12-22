@@ -19,6 +19,7 @@ public final class ModCreativeTabs {
                     .displayItems((parameters, output) -> {
                         output.accept(ModItems.RC_CONTROLLER.get());
                         output.accept(ModItems.RC_STALL.get());
+                        output.accept(ModItems.RACE_PODIUM.get());
                         output.accept(ModItems.RC_GLASS_CASE.get());
                         output.accept(ModItems.HOTWHEELS_TRACK.get());
                         output.accept(ModItems.TRACK_BOOST_PAD.get());
