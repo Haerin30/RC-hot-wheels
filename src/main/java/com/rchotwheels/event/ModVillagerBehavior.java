@@ -1,5 +1,6 @@
 package com.rchotwheels.event;
 
+import com.rchotwheels.block.ArenaSiteBlockEntity;
 import com.rchotwheels.block.RcStallBlock;
 import com.rchotwheels.registry.ModBlocks;
 import com.rchotwheels.registry.ModVillagers;
@@ -36,6 +37,10 @@ public final class ModVillagerBehavior {
             return;
         }
         if (villager.getVillagerData().getProfession() != ModVillagers.RC_DEALER.get()) {
+            return;
+        }
+        // Let the villager roam the whole construction site freely while building an arena!
+        if (villager.getTags().contains(ArenaSiteBlockEntity.BUILDING_TAG)) {
             return;
         }
 

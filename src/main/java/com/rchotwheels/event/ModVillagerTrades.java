@@ -57,6 +57,13 @@ public final class ModVillagerTrades {
                 0.05F
         ));
         trades.get(2).add((trader, rand) -> new MerchantOffer(
+                new ItemCost(Items.EMERALD, 16),
+                new ItemStack(ModItems.ARENA_BLUEPRINT.get(), 1),
+                3,
+                15,
+                0.05F
+        ));
+        trades.get(2).add((trader, rand) -> new MerchantOffer(
                 new ItemCost(Items.IRON_INGOT, 4),
                 new ItemStack(Items.EMERALD, 1),
                 12,
@@ -136,6 +143,13 @@ public final class ModVillagerTrades {
                 new ItemCost(Items.EMERALD, 24),
                 new ItemStack(ModItems.getCardedItem(CarVariant.BUGATTI), 1),
                 3,
+                30,
+                0.05F
+        ));
+        trades.get(5).add((trader, rand) -> new MerchantOffer(
+                new ItemCost(Items.EMERALD, 12),
+                new ItemStack(ModItems.ARENA_BLUEPRINT.get(), 1),
+                4,
                 30,
                 0.05F
         ));

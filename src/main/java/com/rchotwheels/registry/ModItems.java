@@ -2,6 +2,7 @@ package com.rchotwheels.registry;
 
 import com.rchotwheels.RcHotWheelsMod;
 import com.rchotwheels.entity.CarVariant;
+import com.rchotwheels.item.ArenaBlueprintItem;
 import com.rchotwheels.item.CardedCarItem;
 import com.rchotwheels.item.RcCarItem;
 import com.rchotwheels.item.RcControllerItem;
@@ -54,6 +55,9 @@ public final class ModItems {
 
     public static final DeferredItem<BlockItem> ASPHALT_ROAD =
             ITEMS.registerSimpleBlockItem("asphalt_road", ModBlocks.ASPHALT_ROAD);
+
+    public static final DeferredItem<ArenaBlueprintItem> ARENA_BLUEPRINT =
+            ITEMS.register("arena_blueprint", () -> new ArenaBlueprintItem(new Item.Properties().stacksTo(4)));
 
     public static RcCarItem getCarItem(CarVariant variant) {
         return CAR_ITEMS.get(variant).get();

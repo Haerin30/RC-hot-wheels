@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PTP",
+    "AEA",
+    "PRP"
+  ],
+  "key": {
+    "P": { "item": "minecraft:paper" },
+    "T": { "item": "rchotwheels:hotwheels_track" },
+    "A": { "item": "rchotwheels:asphalt_road" },
+    "E": { "item": "minecraft:emerald" },
+    "R": { "item": "rchotwheels:track_ramp" }
+  },
+  "result": {
+    "id": "rchotwheels:arena_blueprint",
+    "count": 1
+  }
+}
