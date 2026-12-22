@@ -220,6 +220,80 @@ public final class BattleArenaLayout {
                     sandbag, false));
         }
 
+        // 4 Ruined Urban Concrete/Brick Cover Walls along the cross-lanes (1-2 blocks tall, leaving wide flanking alleys!)
+        BlockState ruinedBrick = Blocks.CRACKED_STONE_BRICKS.defaultBlockState();
+        BlockState mossyBrick = Blocks.MOSSY_STONE_BRICKS.defaultBlockState();
+        BlockState lowSlab = Blocks.STONE_BRICK_SLAB.defaultBlockState();
+        BlockState tankTrapBase = Blocks.POLISHED_BLACKSTONE_WALL.defaultBlockState();
+        BlockState crateBarrel = Blocks.BARREL.defaultBlockState();
+        BlockState ammoCrate = Blocks.GREEN_TERRACOTTA.defaultBlockState();
+
+        // North & South roadblock ruins (x = -2..2 at z = -10 and z = 11)
+        for (int rz : new int[]{-10, 11}) {
+            for (int dx = -2; dx <= 2; dx++) {
+                wallsAndCover.add(new GrandPrixArenaLayout.Placement(
+                        GrandPrixArenaLayout.toWorld(centerGround, dx, 1, rz, facing),
+                        (Math.abs(dx) == 1) ? mossyBrick : ruinedBrick, false));
+                if (Math.abs(dx) != 0) {
+                    wallsAndCover.add(new GrandPrixArenaLayout.Placement(
+                            GrandPrixArenaLayout.toWorld(centerGround, dx, 2, rz, facing),
+                            Math.abs(dx) == 2 ? ruinedBrick : lowSlab, false));
+                }
+            }
+        }
+        // West & East roadblock ruins (z = -1..3 at x = -11 and x = 11)
+        for (int rx : new int[]{-11, 11}) {
+            for (int dz = -1; dz <= 3; dz++) {
+                wallsAndCover.add(new GrandPrixArenaLayout.Placement(
+                        GrandPrixArenaLayout.toWorld(centerGround, rx, 1, dz, facing),
+                        (dz == 0 || dz == 2) ? mossyBrick : ruinedBrick, false));
+                if (dz != 1) {
+                    wallsAndCover.add(new GrandPrixArenaLayout.Placement(
+                            GrandPrixArenaLayout.toWorld(centerGround, rx, 2, dz, facing),
+                            (dz == -1 || dz == 3) ? ruinedBrick : lowSlab, false));
+                }
+            }
+        }
+
+        // 8 Staggered Concrete/Iron Anti-Tank Trap Barricades (Czech-hedgehog style obstacles!)
+        int[][] tankTraps = {
+                {-7, -15}, { 7, -15}, {-7,  16}, { 7,  16},
+                {-16, -6}, {16, -6},  {-16,  7}, {16,  7}
+        };
+        for (int[] trap : tankTraps) {
+            wallsAndCover.add(new GrandPrixArenaLayout.Placement(
+                    GrandPrixArenaLayout.toWorld(centerGround, trap[0], 1, trap[1], facing), tankTrapBase, false));
+            wallsAndCover.add(new GrandPrixArenaLayout.Placement(
+                    GrandPrixArenaLayout.toWorld(centerGround, trap[0], 2, trap[1], facing), ironFence, false));
+            wallsAndCover.add(new GrandPrixArenaLayout.Placement(
+                    GrandPrixArenaLayout.toWorld(centerGround, trap[0] + (trap[0] < 0 ? 1 : -1), 1, trap[1], facing),
+                    sandbag, false));
+        }
+
+        // 4 Outer Military Supply Crate & Barrel Cover Depots (great ambush cover along the flanks!)
+        int[][] depots = {{-21, -8}, {21, -8}, {-21, 9}, {21, 9}};
+        for (int[] dep : depots) {
+            wallsAndCover.add(new GrandPrixArenaLayout.Placement(
+                    GrandPrixArenaLayout.toWorld(centerGround, dep[0], 1, dep[1], facing), ammoCrate, false));
+            wallsAndCover.add(new GrandPrixArenaLayout.Placement(
+                    GrandPrixArenaLayout.toWorld(centerGround, dep[0], 2, dep[1], facing), crateBarrel, false));
+            wallsAndCover.add(new GrandPrixArenaLayout.Placement(
+                    GrandPrixArenaLayout.toWorld(centerGround, dep[0], 1, dep[1] + 1, facing), crateBarrel, false));
+            wallsAndCover.add(new GrandPrixArenaLayout.Placement(
+                    GrandPrixArenaLayout.toWorld(centerGround, dep[0] + (dep[0] < 0 ? 1 : -1), 1, dep[1], facing),
+                    sandbagSolid, false));
+        }
+
+        // 4 Inner-Ring Low Sandbag Firing Trenches framing the central courtyard!
+        int[][] innerCover = {{-7, -2}, {7, -2}, {-7, 3}, {7, 3}};
+        for (int[] ic : innerCover) {
+            wallsAndCover.add(new GrandPrixArenaLayout.Placement(
+                    GrandPrixArenaLayout.toWorld(centerGround, ic[0], 1, ic[1], facing), sandbagSolid, false));
+            wallsAndCover.add(new GrandPrixArenaLayout.Placement(
+                    GrandPrixArenaLayout.toWorld(centerGround, ic[0], 1, ic[1] + (ic[1] < 0 ? -1 : 1), facing),
+                    sandbag, false));
+        }
+
         // Phase 5: North Military Command Camp (RC Military Stall + Battle Command Podium under olive camo canopy!)
         Direction campFront = GrandPrixArenaLayout.rotateDir(Direction.SOUTH, facing);
         landmarks.add(new GrandPrixArenaLayout.Placement(

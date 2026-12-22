@@ -10,7 +10,7 @@ Drive miniature RC Hot Wheels cars around your Minecraft 1.21.1 world with arcad
     - **RC Gepard Twin-35mm SPAA** & **RC ZSU-23-4 Shilka Quad-SPAA**: Rapid-fire anti-air autocannon vehicles with spinning radar dishes firing fast AA tracer bursts (2 hits = 1 full life).
   - **RC Controller Combat Controls**: Pair any Tank or SPAA with your **RC Remote Controller** — Right-Click to enter/exit RC camera & control, `WASD` tank-pivot driving, **Mouse** to aim the turret 360° independently of the hull (with tactical aiming reticle!), **`Space` or `Left-Click`** to fire, `Shift` overdrive, `R` recall.
   - **RC Military Supply Stall & Battle Command Podium**: Assign **RC Military Dealer** (all Master trades unlocked + 5–10 min auto-restock + zombie self-defense) and **RC Battle Organizer** villagers!
-  - **Military Battleground Blueprint (`57×57`)**: Includes footprint validation popup; villager builds a fortified octagonal tank battleground with sandbag bunkers, central drive-through ruins, watchtower floodlights, Military Stall, Battle Podium, and **4 ambient Villager Military NPCs** (`Sgt. Rex`, `Cpl. Nova`, `Lt. Vance`, `Pvt. Kira`) actively fighting mock tank battles!
+  - **Military Battleground Blueprint (`57×57`)**: Includes footprint validation popup; villager builds a fortified octagonal tank battleground packed with tactical cover (4 sandbag bunkers, 4 ruined brick roadblock walls, 8 anti-tank trap barricades, 4 supply crate & barrel depots, inner firing trenches, central drive-through ruins, watchtower floodlights, Military Stall, Battle Podium) and **4 ambient Villager Military NPCs** (`Sgt. Rex`, `Cpl. Nova`, `Lt. Vance`, `Pvt. Kira`) actively fighting mock tank battles!
   - **Live Multiplayer Battle Lobby & Events**: Right-click the **RC Battle Organizer** to choose **Tank Skirmish (vs AI)**, **Multiplayer PvP (2–8 players)**, or **Solo Survival (1v3 AI)** — 4 lives each, live battle HUD, fireworks, Emerald prizes, and Bronze / Gold / Diamond Trophies!
 - **22 Collectible RC Hot Wheels Castings (9 Distinct 3D Body Silhouettes)**:
   - **Common (5)**: **Flame Runner**, **Honda Civic Type R**, **Ford Mustang GT**, **Chevy Camaro SS**, **Subaru WRX STI**.
@@ -85,7 +85,7 @@ Requires **Java 21** (automatically provisioned via Gradle toolchains if needed)
 ./gradlew build
 ```
 
-The compiled mod JAR will be output to `build/libs/rchotwheels-2.1.2.jar`.
+The compiled mod JAR will be output to `build/libs/rchotwheels-2.1.3.jar`.
 
 To test directly in a dev client:
 
