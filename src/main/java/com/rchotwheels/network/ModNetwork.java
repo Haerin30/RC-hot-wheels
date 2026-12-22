@@ -68,5 +68,10 @@ public final class ModNetwork {
                 BattleHudPayload.STREAM_CODEC,
                 BattleHudPayload::handleClient
         );
+        registrar.playToClient(
+                RcAutoControlPayload.TYPE,
+                RcAutoControlPayload.STREAM_CODEC,
+                RcAutoControlPayload::handleClient
+        );
     }
 }

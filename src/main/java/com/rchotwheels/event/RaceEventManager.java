@@ -7,6 +7,7 @@ import com.rchotwheels.item.RcControllerItem;
 import com.rchotwheels.network.RaceHudPayload;
 import com.rchotwheels.network.RaceLobbyActionPayload;
 import com.rchotwheels.network.RaceLobbySyncPayload;
+import com.rchotwheels.network.RcAutoControlPayload;
 import com.rchotwheels.registry.ModEntities;
 import com.rchotwheels.registry.ModItems;
 import com.rchotwheels.registry.ModVillagers;
@@ -569,6 +570,10 @@ public final class RaceEventManager {
             ServerPlayer sp = getPlayer(level, hr.playerUuid);
             if (sp != null) {
                 sendHudUpdate(sp, hr, newRace);
+                RcCarEntity car = getCar(level, hr.carUuid);
+                if (car != null) {
+                    PacketDistributor.sendToPlayer(sp, new RcAutoControlPayload(car.getId(), true, true));
+                }
             }
         }
         level.playSound(null, organizer.blockPosition(), SoundEvents.VILLAGER_CELEBRATE, SoundSource.NEUTRAL, 0.95F, 1.1F);
@@ -869,6 +874,7 @@ public final class RaceEventManager {
                 RcCarEntity car = getCar(level, hr.carUuid);
                 if (sp != null) {
                     PacketDistributor.sendToPlayer(sp, RaceHudPayload.inactive());
+                    PacketDistributor.sendToPlayer(sp, new RcAutoControlPayload(-1, false, false));
                     finishRacerWithRewards(race, hr, sp, car);
                 }
                 if (race.postFinishTicksRemaining < 0 && humans.size() > 1) {
@@ -1165,6 +1171,7 @@ public final class RaceEventManager {
             ServerPlayer sp = getPlayer(race.level, hr.playerUuid);
             if (sp != null) {
                 PacketDistributor.sendToPlayer(sp, RaceHudPayload.inactive());
+                PacketDistributor.sendToPlayer(sp, new RcAutoControlPayload(-1, false, false));
                 if (notify) {
                     sp.displayClientMessage(
                             Component.translatable("message.rchotwheels.race_cancelled").withStyle(ChatFormatting.GRAY),
@@ -1180,6 +1187,7 @@ public final class RaceEventManager {
             ServerPlayer sp = getPlayer(race.level, hr.playerUuid);
             if (sp != null) {
                 PacketDistributor.sendToPlayer(sp, RaceHudPayload.inactive());
+                PacketDistributor.sendToPlayer(sp, new RcAutoControlPayload(-1, false, false));
             }
         }
     }
@@ -1197,6 +1205,13 @@ public final class RaceEventManager {
                 car.discard();
             }
         }
+    }
+
+    public static boolean isPlayerInRaceWith(UUID playerUuid, UUID carUuid) {
+        ActiveRace race = findActiveRaceForPlayer(playerUuid);
+        if (race == null) return false;
+        RacerState hr = race.findHuman(playerUuid);
+        return hr != null && carUuid.equals(hr.carUuid);
     }
 
     private static @Nullable ActiveRace findActiveRaceForPlayer(UUID playerUuid) {

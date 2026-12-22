@@ -7,6 +7,7 @@ import com.rchotwheels.item.RcControllerItem;
 import com.rchotwheels.network.BattleHudPayload;
 import com.rchotwheels.network.BattleLobbyActionPayload;
 import com.rchotwheels.network.BattleLobbySyncPayload;
+import com.rchotwheels.network.RcAutoControlPayload;
 import com.rchotwheels.registry.ModEntities;
 import com.rchotwheels.registry.ModItems;
 import com.rchotwheels.registry.ModVillagers;
@@ -443,6 +444,13 @@ public final class BattleEventManager {
         ActiveBattle battle = new ActiveBattle(level, lobby.organizerUuid, lobby.hostUuid, center, patrol, combatants);
         ACTIVE_BATTLES.put(lobby.organizerUuid, battle);
         pushHudToHumans(battle);
+        for (Combatant h : battle.humans()) {
+            ServerPlayer sp = getPlayer(level, h.playerUuid);
+            RcMilitaryEntity veh = getVehicle(level, h.vehicleUuid);
+            if (sp != null && veh != null) {
+                PacketDistributor.sendToPlayer(sp, new RcAutoControlPayload(veh.getId(), true, true));
+            }
+        }
         level.playSound(null, organizer.blockPosition(), SoundEvents.VILLAGER_CELEBRATE, SoundSource.NEUTRAL, 0.95F, 1.0F);
     }
 
@@ -654,7 +662,10 @@ public final class BattleEventManager {
     private static void clearHudForHumans(ActiveBattle battle) {
         for (Combatant h : battle.humans()) {
             ServerPlayer sp = getPlayer(battle.level, h.playerUuid);
-            if (sp != null) PacketDistributor.sendToPlayer(sp, BattleHudPayload.inactive());
+            if (sp != null) {
+                PacketDistributor.sendToPlayer(sp, BattleHudPayload.inactive());
+                PacketDistributor.sendToPlayer(sp, new RcAutoControlPayload(-1, false, false));
+            }
         }
     }
 
@@ -665,6 +676,7 @@ public final class BattleEventManager {
             ServerPlayer sp = getPlayer(battle.level, h.playerUuid);
             if (sp != null) {
                 PacketDistributor.sendToPlayer(sp, BattleHudPayload.inactive());
+                PacketDistributor.sendToPlayer(sp, new RcAutoControlPayload(-1, false, false));
                 if (notify) {
                     sp.displayClientMessage(Component.translatable("message.rchotwheels.battle_cancelled").withStyle(ChatFormatting.GRAY), true);
                 }
@@ -838,6 +850,13 @@ public final class BattleEventManager {
             if (level.getBlockEntity(p) instanceof BattlePodiumBlockEntity pod) return pod;
         }
         return null;
+    }
+
+    public static boolean isPlayerInBattleWith(UUID playerUuid, UUID vehicleUuid) {
+        ActiveBattle b = findBattleForPlayer(playerUuid);
+        if (b == null) return false;
+        Combatant h = b.findHuman(playerUuid);
+        return h != null && vehicleUuid.equals(h.vehicleUuid);
     }
 
     private static @Nullable ActiveBattle findBattleForPlayer(UUID pid) {

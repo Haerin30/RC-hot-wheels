@@ -13,6 +13,7 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.Input;
 import net.minecraft.core.SectionPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
@@ -31,10 +32,20 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.UUID;
 
+/**
+ * Manages client-side RC driving, independent mouse turret aiming for Tanks/SPAAs,
+ * explicit Right-Click activation (holding the controller alone does NOT start driving!),
+ * and automatic RC Control + Follow Camera when an official Race or Battle starts!
+ */
 public final class RcClientController {
     private static @Nullable RcCarEntity activeCar = null;
     private static @Nullable RcMilitaryEntity activeMilitary = null;
     private static int lastControlledEntityId = -1;
+
+    // Explicit activation flag: holding the controller alone keeps walking normal until Right-Clicked (or Event starts)!
+    private static boolean rcControlActive = false;
+    private static int eventControlledEntityId = -1;
+    private static boolean pendingAutoCamera = false;
 
     private static float pendingThrottle = 0.0F;
     private static float pendingSteer = 0.0F;
@@ -57,19 +68,108 @@ public final class RcClientController {
     private RcClientController() {}
 
     public static @Nullable RcCarEntity getActiveCar() {
-        return activeCar;
+        return rcControlActive ? activeCar : null;
     }
 
     public static @Nullable RcMilitaryEntity getActiveMilitary() {
-        return activeMilitary;
+        return rcControlActive ? activeMilitary : null;
     }
 
     public static @Nullable Entity getActiveVehicle() {
+        if (!rcControlActive) return null;
         return activeCar != null ? activeCar : activeMilitary;
+    }
+
+    public static boolean isControlActive() {
+        return rcControlActive && (activeCar != null || activeMilitary != null);
+    }
+
+    public static boolean isHoldingPairedStandbyController() {
+        Minecraft mc = Minecraft.getInstance();
+        if (rcControlActive || mc.player == null || mc.level == null) {
+            return false;
+        }
+        ItemStack controller = getHeldController(mc.player);
+        return !controller.isEmpty() && findClientLinkedVehicle(mc.level, controller) != null;
     }
 
     public static boolean isRcCameraEnabled() {
         return rcCameraEnabled && getActiveVehicle() != null;
+    }
+
+    /**
+     * Called when the server starts or ends an official Race or Military Battle event.
+     */
+    public static void applyServerAutoControl(int vehicleEntityId, boolean enableControl, boolean enableCamera) {
+        Minecraft mc = Minecraft.getInstance();
+        if (!enableControl || vehicleEntityId < 0) {
+            eventControlledEntityId = -1;
+            pendingAutoCamera = false;
+            stopControl(mc, false);
+            return;
+        }
+
+        eventControlledEntityId = vehicleEntityId;
+        pendingAutoCamera = enableCamera;
+        if (mc.level != null) {
+            Entity ent = mc.level.getEntity(vehicleEntityId);
+            if (ent instanceof RcCarEntity || ent instanceof RcMilitaryEntity) {
+                engageControlOn(mc, ent, enableCamera, false);
+                pendingAutoCamera = false;
+            }
+        }
+    }
+
+    private static void engageControlOn(Minecraft mc, Entity veh, boolean enableCamera, boolean notify) {
+        if (veh instanceof RcCarEntity car) {
+            activeCar = car;
+            activeMilitary = null;
+        } else if (veh instanceof RcMilitaryEntity mil) {
+            activeCar = null;
+            activeMilitary = mil;
+            // Sync mouse yaw once to the tank's current turret heading so aiming starts smoothly!
+            if (mc.player != null) {
+                mc.player.setYRot(mil.getTurretYaw());
+                mc.player.yRotO = mil.getTurretYaw();
+            }
+        } else {
+            return;
+        }
+
+        rcControlActive = true;
+        if (enableCamera) {
+            setRcCamera(mc, true, false);
+        }
+        if (notify && mc.player != null) {
+            mc.player.playSound(SoundEvents.UI_BUTTON_CLICK.value(), 0.55F, 1.35F);
+            String key = (veh instanceof RcMilitaryEntity)
+                    ? "message.rchotwheels.control_on_military"
+                    : "message.rchotwheels.control_on";
+            mc.player.displayClientMessage(Component.translatable(key).withStyle(ChatFormatting.GREEN), true);
+        }
+    }
+
+    private static void stopControl(Minecraft mc, boolean notify) {
+        if (lastControlledEntityId != -1 && mc.getConnection() != null) {
+            float yaw = mc.player != null ? mc.player.getYRot() : 0.0F;
+            PacketDistributor.sendToServer(new RcInputPayload(lastControlledEntityId, 0.0F, 0.0F, false, false, yaw));
+            lastControlledEntityId = -1;
+        }
+        boolean wasActive = rcControlActive;
+        rcControlActive = false;
+        activeCar = null;
+        activeMilitary = null;
+        hasPendingInput = false;
+        if (rcCameraEnabled || mc.getCameraEntity() instanceof RcCarEntity || mc.getCameraEntity() instanceof RcMilitaryEntity) {
+            setRcCamera(mc, false, false);
+        }
+        if (notify && wasActive && mc.player != null) {
+            mc.player.playSound(SoundEvents.UI_BUTTON_CLICK.value(), 0.45F, 0.85F);
+            mc.player.displayClientMessage(
+                    Component.translatable("message.rchotwheels.control_off").withStyle(ChatFormatting.GRAY),
+                    true
+            );
+        }
     }
 
     private static ItemStack getHeldController(Player player) {
@@ -96,13 +196,17 @@ public final class RcClientController {
                 clientAnchorPos = mc.player.position();
                 exitFloorWaitTicks = 0;
                 smoothCamYaw = activeVeh.getYRot();
-                smoothCamDistance = 2.6F;
+                smoothCamDistance = (activeVeh instanceof RcMilitaryEntity) ? 3.0F : 2.4F;
                 smoothBoostFov = 0.0F;
                 cameraYawInitialized = true;
                 long now = System.nanoTime();
                 lastCamFrameNanos = now;
                 lastDistFrameNanos = now;
                 lastFovFrameNanos = now;
+                if (activeVeh instanceof RcMilitaryEntity mil) {
+                    mc.player.setYRot(mil.getTurretYaw());
+                    mc.player.yRotO = mil.getTurretYaw();
+                }
             }
             rcCameraEnabled = true;
             mc.setCameraEntity(activeVeh);
@@ -118,7 +222,7 @@ public final class RcClientController {
             if (rcCameraEnabled || mc.getCameraEntity() instanceof RcCarEntity || mc.getCameraEntity() instanceof RcMilitaryEntity) {
                 rcCameraEnabled = false;
                 cameraYawInitialized = false;
-                exitFloorWaitTicks = 25; // Keep local player safely frozen until standing floor chunk finishes streaming back!
+                exitFloorWaitTicks = 25;
                 mc.setCameraEntity(mc.player);
                 mc.options.setCameraType(savedCameraType);
                 if (mc.getConnection() != null) {
@@ -164,15 +268,23 @@ public final class RcClientController {
         if (!(stack.getItem() instanceof RcControllerItem)) {
             return;
         }
+
+        // During an active event, Right-Click toggles Follow Camera rather than dropping control mid-race/battle
+        if (eventControlledEntityId != -1 && rcControlActive) {
+            setRcCamera(mc, !rcCameraEnabled, true);
+            return;
+        }
+
         Entity linked = findClientLinkedVehicle(clientLevel, stack);
-        if (linked instanceof RcCarEntity car) {
-            activeCar = car;
-            activeMilitary = null;
-            setRcCamera(mc, !rcCameraEnabled, true);
-        } else if (linked instanceof RcMilitaryEntity mil) {
-            activeCar = null;
-            activeMilitary = mil;
-            setRcCamera(mc, !rcCameraEnabled, true);
+        if (linked == null) {
+            return;
+        }
+
+        // Using (Right-Clicking) the paired controller starts/stops RC Control!
+        if (rcControlActive) {
+            stopControl(mc, true);
+        } else {
+            engageControlOn(mc, linked, false, true);
         }
     }
 
@@ -184,22 +296,12 @@ public final class RcClientController {
             return;
         }
 
-        ItemStack controller = getHeldController(player);
-        if (controller.isEmpty()) {
-            return;
-        }
-        Entity veh = findClientLinkedVehicle(mc.level, controller);
-        if (veh == null) {
+        // Only capture WASD when RC Control has been explicitly activated (via Right-Click or Event Auto-Start)!
+        Entity veh = getActiveVehicle();
+        if (veh == null || veh.isRemoved()) {
             return;
         }
 
-        if (veh instanceof RcCarEntity car) {
-            activeCar = car;
-            activeMilitary = null;
-        } else if (veh instanceof RcMilitaryEntity mil) {
-            activeCar = null;
-            activeMilitary = mil;
-        }
         Input input = event.getInput();
 
         pendingThrottle = input.forwardImpulse;
@@ -208,7 +310,7 @@ public final class RcClientController {
         pendingBoosting = input.shiftKeyDown || mc.options.keySprint.isDown();
         hasPendingInput = true;
 
-        // Freeze player movement while actively operating the RC controller
+        // Freeze player walking while actively controlling the RC vehicle
         input.forwardImpulse = 0.0F;
         input.leftImpulse = 0.0F;
         input.up = false;
@@ -229,69 +331,84 @@ public final class RcClientController {
 
         ItemStack controller = getHeldController(mc.player);
 
-        // Allow recalling paired RC car with [R] even if it's currently far away!
+        // Allow recalling paired RC vehicle with [R] whenever holding a paired controller!
         if (!controller.isEmpty() && RcControllerItem.getLinkedCarUuid(controller) != null && mc.screen == null) {
             while (ModKeyMappings.RECALL_RC_CAR.consumeClick()) {
                 PacketDistributor.sendToServer(new RcRecallPayload());
             }
         } else {
             while (ModKeyMappings.RECALL_RC_CAR.consumeClick()) {
-                // Drain clicks when not holding a paired controller
+                // Drain clicks
             }
         }
 
-        Entity linked = controller.isEmpty() ? null : findClientLinkedVehicle(mc.level, controller);
-
-        if (linked == null || linked.isRemoved() || mc.player.isDeadOrDying()) {
-            if (lastControlledEntityId != -1) {
-                PacketDistributor.sendToServer(new RcInputPayload(lastControlledEntityId, 0.0F, 0.0F, false, false));
-                lastControlledEntityId = -1;
+        // Complete pending event auto-control once the entity is synced on the client
+        if (eventControlledEntityId != -1) {
+            Entity eventVeh = mc.level.getEntity(eventControlledEntityId);
+            if ((eventVeh instanceof RcCarEntity || eventVeh instanceof RcMilitaryEntity) && !eventVeh.isRemoved()) {
+                if (!rcControlActive || getActiveVehicle() != eventVeh) {
+                    engageControlOn(mc, eventVeh, pendingAutoCamera, false);
+                    pendingAutoCamera = false;
+                }
+            } else if (rcControlActive) {
+                stopControl(mc, false);
             }
-            activeCar = null;
-            activeMilitary = null;
-            hasPendingInput = false;
-            if (rcCameraEnabled || mc.getCameraEntity() instanceof RcCarEntity || mc.getCameraEntity() instanceof RcMilitaryEntity) {
-                setRcCamera(mc, false, false);
+        }
+
+        // If NOT in an event, losing the held paired controller automatically deactivates RC control!
+        if (eventControlledEntityId == -1 && rcControlActive) {
+            Entity linked = controller.isEmpty() ? null : findClientLinkedVehicle(mc.level, controller);
+            if (linked == null || linked.isRemoved() || mc.player.isDeadOrDying()) {
+                stopControl(mc, false);
+                return;
+            }
+            if (linked != getActiveVehicle()) {
+                engageControlOn(mc, linked, rcCameraEnabled, false);
+            }
+        }
+
+        Entity controlled = getActiveVehicle();
+        if (controlled == null || controlled.isRemoved() || mc.player.isDeadOrDying()) {
+            while (ModKeyMappings.TOGGLE_RC_CAMERA.consumeClick()) {
+                // Drain camera key clicks when not actively controlling
+            }
+            if (rcControlActive) {
+                stopControl(mc, false);
             }
             return;
         }
 
-        if (linked instanceof RcCarEntity car) {
-            activeCar = car;
-            activeMilitary = null;
-        } else if (linked instanceof RcMilitaryEntity mil) {
-            activeCar = null;
-            activeMilitary = mil;
-        }
-
-        // Handle toggle camera keybind (V)
+        // Handle toggle camera keybind (V) while actively controlling
         while (ModKeyMappings.TOGGLE_RC_CAMERA.consumeClick()) {
             setRcCamera(mc, !rcCameraEnabled, true);
         }
 
         // Keep chase camera locked if user switched camera perspective externally
         if (rcCameraEnabled) {
-            if (mc.getCameraEntity() != linked) {
-                mc.setCameraEntity(linked);
+            if (mc.getCameraEntity() != controlled) {
+                mc.setCameraEntity(controlled);
             }
             if (mc.options.getCameraType() != CameraType.THIRD_PERSON_BACK) {
                 mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
             }
         }
 
-        // Send control packet to server
-        if (mc.screen == null && hasPendingInput) {
+        // Send control & independent turret yaw packet to server
+        float turretAimYaw = mc.player.getYRot();
+        boolean isMilitary = controlled instanceof RcMilitaryEntity;
+        if (mc.screen == null && (hasPendingInput || isMilitary)) {
             PacketDistributor.sendToServer(new RcInputPayload(
-                    linked.getId(),
-                    pendingThrottle,
-                    pendingSteer,
-                    pendingDrifting,
-                    pendingBoosting
+                    controlled.getId(),
+                    hasPendingInput ? pendingThrottle : 0.0F,
+                    hasPendingInput ? pendingSteer : 0.0F,
+                    hasPendingInput && pendingDrifting,
+                    hasPendingInput && pendingBoosting,
+                    turretAimYaw
             ));
-            lastControlledEntityId = linked.getId();
+            lastControlledEntityId = controlled.getId();
             hasPendingInput = false;
         } else if (mc.screen != null && lastControlledEntityId != -1) {
-            PacketDistributor.sendToServer(new RcInputPayload(lastControlledEntityId, 0.0F, 0.0F, false, false));
+            PacketDistributor.sendToServer(new RcInputPayload(lastControlledEntityId, 0.0F, 0.0F, false, false, turretAimYaw));
         }
     }
 
@@ -299,12 +416,25 @@ public final class RcClientController {
     public static void onComputeCameraAngles(ViewportEvent.ComputeCameraAngles event) {
         Minecraft mc = Minecraft.getInstance();
         Entity camEnt = mc.getCameraEntity();
-        if (!rcCameraEnabled || !(camEnt instanceof RcCarEntity || camEnt instanceof RcMilitaryEntity)) {
+        if (!rcCameraEnabled || mc.player == null || !(camEnt instanceof RcCarEntity || camEnt instanceof RcMilitaryEntity)) {
             return;
         }
 
         float partialTick = (float) event.getPartialTick();
-        float targetYaw = Mth.rotLerp(partialTick, camEnt.yRotO, camEnt.getYRot());
+
+        if (camEnt instanceof RcMilitaryEntity) {
+            // Free 360° mouse-driven orbit camera synced with turret aim!
+            float aimYaw = Mth.rotLerp(partialTick, mc.player.yRotO, mc.player.getYRot());
+            float aimPitch = Mth.lerp(partialTick, mc.player.xRotO, mc.player.getXRot());
+            event.setYaw(aimYaw);
+            event.setPitch(Mth.clamp(16.0F + aimPitch * 0.45F, 5.0F, 42.0F));
+            event.setRoll(0.0F);
+            return;
+        }
+
+        // RC Car smooth drift-following chase camera
+        RcCarEntity car = (RcCarEntity) camEnt;
+        float targetYaw = Mth.rotLerp(partialTick, car.yRotO, car.getYRot());
 
         long now = System.nanoTime();
         float dt = lastCamFrameNanos == 0L ? 0.016F : Mth.clamp((now - lastCamFrameNanos) / 1_000_000_000.0F, 0.001F, 0.1F);
@@ -319,10 +449,8 @@ public final class RcClientController {
             smoothCamYaw = Mth.wrapDegrees(smoothCamYaw + delta * alpha);
         }
 
-        float carPitch = Mth.lerp(partialTick, camEnt.xRotO, camEnt.getXRot());
-        float driftAngle = (camEnt instanceof RcCarEntity car)
-                ? Mth.lerp(partialTick, car.prevDriftAngle, car.getSyncedDriftAngle())
-                : 0.0F;
+        float carPitch = Mth.lerp(partialTick, car.xRotO, car.getXRot());
+        float driftAngle = Mth.lerp(partialTick, car.prevDriftAngle, car.getSyncedDriftAngle());
 
         event.setYaw(smoothCamYaw);
         event.setPitch(16.0F + Mth.clamp(carPitch * 0.25F, -8.0F, 8.0F));
@@ -341,7 +469,7 @@ public final class RcClientController {
         lastDistFrameNanos = now;
 
         boolean boosting = (camEnt instanceof RcCarEntity c && c.isBoosting()) || (camEnt instanceof RcMilitaryEntity m && m.isBoosting());
-        float baseDist = (camEnt instanceof RcMilitaryEntity) ? 3.0F : 2.35F;
+        float baseDist = (camEnt instanceof RcMilitaryEntity) ? 3.15F : 2.35F;
         float targetDist = boosting ? (baseDist + 0.45F) : baseDist;
         float alpha = 1.0F - (float) Math.exp(-6.0 * dt);
         smoothCamDistance = Mth.lerp(alpha, smoothCamDistance, targetDist);
@@ -372,8 +500,6 @@ public final class RcClientController {
             return;
         }
         if (rcCameraEnabled || exitFloorWaitTicks > 0) {
-            // Prevent client-side gravity from pulling the standing character into the void when the
-            // client's chunk cache is shifted far away around the RC Follow-Camera!
             player.setDeltaMovement(Vec3.ZERO);
             player.fallDistance = 0.0F;
             player.setPos(clientAnchorPos.x, clientAnchorPos.y, clientAnchorPos.z);
@@ -397,7 +523,6 @@ public final class RcClientController {
             player.setPos(clientAnchorPos.x, clientAnchorPos.y, clientAnchorPos.z);
             exitFloorWaitTicks--;
 
-            // Release early once the floor chunk under the player's feet has finished streaming back!
             int chunkX = SectionPos.blockToSectionCoord(clientAnchorPos.x);
             int chunkZ = SectionPos.blockToSectionCoord(clientAnchorPos.z);
             boolean floorChunkReady = mc.level != null && mc.level.getChunkSource().hasChunk(chunkX, chunkZ);
@@ -417,6 +542,9 @@ public final class RcClientController {
         activeCar = null;
         activeMilitary = null;
         lastControlledEntityId = -1;
+        rcControlActive = false;
+        eventControlledEntityId = -1;
+        pendingAutoCamera = false;
         rcCameraEnabled = false;
         clientAnchorPos = null;
         exitFloorWaitTicks = 0;
