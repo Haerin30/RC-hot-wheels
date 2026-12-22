@@ -6,6 +6,7 @@ import com.rchotwheels.item.ArenaBlueprintItem;
 import com.rchotwheels.item.CardedCarItem;
 import com.rchotwheels.item.RcCarItem;
 import com.rchotwheels.item.RcControllerItem;
+import com.rchotwheels.world.ArenaType;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.neoforged.neoforge.registries.DeferredItem;
@@ -57,7 +58,10 @@ public final class ModItems {
             ITEMS.registerSimpleBlockItem("asphalt_road", ModBlocks.ASPHALT_ROAD);
 
     public static final DeferredItem<ArenaBlueprintItem> ARENA_BLUEPRINT =
-            ITEMS.register("arena_blueprint", () -> new ArenaBlueprintItem(new Item.Properties().stacksTo(4)));
+            ITEMS.register("arena_blueprint", () -> new ArenaBlueprintItem(ArenaType.GRAND_PRIX, new Item.Properties().stacksTo(4)));
+
+    public static final DeferredItem<ArenaBlueprintItem> MEGA_ARENA_BLUEPRINT =
+            ITEMS.register("mega_arena_blueprint", () -> new ArenaBlueprintItem(ArenaType.MEGA_CIRCUIT, new Item.Properties().stacksTo(4)));
 
     public static RcCarItem getCarItem(CarVariant variant) {
         return CAR_ITEMS.get(variant).get();

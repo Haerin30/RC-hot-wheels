@@ -3,6 +3,7 @@ package com.rchotwheels.item;
 import com.rchotwheels.block.ArenaSiteBlock;
 import com.rchotwheels.block.ArenaSiteBlockEntity;
 import com.rchotwheels.registry.ModBlocks;
+import com.rchotwheels.world.ArenaType;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -24,13 +25,23 @@ import net.minecraft.world.level.block.state.BlockState;
 import java.util.List;
 
 /**
- * Grand Prix Arena Blueprint:
- * Right-click the ground to place a construction stake — a nearby Villager (or newly arrived
- * RC Dealer builder) will construct a full 27x27 Grand Prix Stadium block-by-block in real time!
+ * Arena Blueprint item supporting multiple stadium scales (55x47 Grand Prix & 101x101 World Championship Mega Circuit).
  */
 public class ArenaBlueprintItem extends Item {
-    public ArenaBlueprintItem(Properties properties) {
+    private final ArenaType arenaType;
+
+    public ArenaBlueprintItem(ArenaType arenaType, Properties properties) {
         super(properties);
+        this.arenaType = arenaType;
+    }
+
+    public ArenaType getArenaType() {
+        return arenaType;
+    }
+
+    @Override
+    public boolean isFoil(ItemStack stack) {
+        return this.arenaType == ArenaType.MEGA_CIRCUIT;
     }
 
     @Override
@@ -54,7 +65,7 @@ public class ArenaBlueprintItem extends Item {
             level.setBlock(stakePos, stakeState, Block.UPDATE_ALL);
 
             if (level.getBlockEntity(stakePos) instanceof ArenaSiteBlockEntity siteBe) {
-                siteBe.initializeSite(serverLevel, player instanceof ServerPlayer sp ? sp : null);
+                siteBe.initializeSite(serverLevel, player instanceof ServerPlayer sp ? sp : null, this.arenaType);
             }
 
             level.playSound(null, stakePos, SoundEvents.WOOD_PLACE, SoundSource.BLOCKS, 1.0F, 1.1F);
@@ -76,11 +87,20 @@ public class ArenaBlueprintItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
-        tooltipComponents.add(Component.translatable("tooltip.rchotwheels.arena_blueprint.size")
-                .withStyle(ChatFormatting.GOLD));
-        tooltipComponents.add(Component.translatable("tooltip.rchotwheels.arena_blueprint.use")
-                .withStyle(ChatFormatting.GRAY));
-        tooltipComponents.add(Component.translatable("tooltip.rchotwheels.arena_blueprint.warning")
-                .withStyle(ChatFormatting.DARK_GRAY));
+        if (this.arenaType == ArenaType.MEGA_CIRCUIT) {
+            tooltipComponents.add(Component.translatable("tooltip.rchotwheels.mega_blueprint.size")
+                    .withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD));
+            tooltipComponents.add(Component.translatable("tooltip.rchotwheels.mega_blueprint.use")
+                    .withStyle(ChatFormatting.GRAY));
+            tooltipComponents.add(Component.translatable("tooltip.rchotwheels.mega_blueprint.warning")
+                    .withStyle(ChatFormatting.DARK_GRAY));
+        } else {
+            tooltipComponents.add(Component.translatable("tooltip.rchotwheels.arena_blueprint.size")
+                    .withStyle(ChatFormatting.GOLD));
+            tooltipComponents.add(Component.translatable("tooltip.rchotwheels.arena_blueprint.use")
+                    .withStyle(ChatFormatting.GRAY));
+            tooltipComponents.add(Component.translatable("tooltip.rchotwheels.arena_blueprint.warning")
+                    .withStyle(ChatFormatting.DARK_GRAY));
+        }
     }
 }

@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "BRB",
+    "EAE",
+    "GTG"
+  ],
+  "key": {
+    "B": { "item": "rchotwheels:track_boost_pad" },
+    "R": { "item": "rchotwheels:track_ramp" },
+    "E": { "item": "minecraft:emerald" },
+    "A": { "item": "rchotwheels:arena_blueprint" },
+    "G": { "item": "minecraft:gold_ingot" },
+    "T": { "item": "rchotwheels:asphalt_road" }
+  },
+  "result": {
+    "id": "rchotwheels:mega_arena_blueprint",
+    "count": 1
+  }
+}
