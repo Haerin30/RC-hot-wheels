@@ -43,5 +43,15 @@ public final class ModNetwork {
                 ArenaConfirmResponsePayload.STREAM_CODEC,
                 ArenaConfirmResponsePayload::handleServer
         );
+        registrar.playToClient(
+                RaceLobbySyncPayload.TYPE,
+                RaceLobbySyncPayload.STREAM_CODEC,
+                RaceLobbySyncPayload::handleClient
+        );
+        registrar.playToServer(
+                RaceLobbyActionPayload.TYPE,
+                RaceLobbyActionPayload.STREAM_CODEC,
+                RaceLobbyActionPayload::handleServer
+        );
     }
 }

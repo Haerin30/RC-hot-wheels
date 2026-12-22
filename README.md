@@ -15,10 +15,14 @@ Drive miniature RC Hot Wheels cars around your Minecraft 1.21.1 world with arcad
   - Cars traded from the **RC Hot Wheels Dealer** come **carded in real-life blister packs**!
   - **Display Mint-in-Box**: Right-click any wall to hang on a pegboard or right-click a shelf/table to stand on a mini easel—renders the collector card, a 3D miniature casting inside, and a translucent glossy plastic blister bubble.
   - **Unbox & Drive**: Hold Right-click in the air (or Sneak + Hold Right-click) to rip open the blister pack with a tearing/peeling animation, flying cardboard crumbs, and an elastic collector reveal!
-- **RC Race Organizer Villager & Live 3-Lap Grand Prix Events**:
+- **RC Race Organizer Villager, Race Setup Popup & Multiplayer Lobby**:
   - Craft a **Race Control Podium** (or use the one built automatically inside every Grand Prix & 101×101 Mega Circuit stadium!) to assign an **RC Race Organizer** villager.
-  - **Right-click the RC Race Organizer** to launch a live **3-Lap Grand Prix Race against 3 AI Rival RC Cars** — features starting grid alignment, balanced race-mode speed tuning for smooth cornering, F1 `3-2-1-GO!` countdown, 5-second arena-wide firework displays on both race start and finish, checkpoint guide beacons, live position/lap/time telemetry, **Emerald podium prizes (`12 / 6 / 3 / 1 Emeralds`)**, and **placeable 3D Racing Trophies** (**Diamond Trophy** for 1st, **Gold Trophy** for 2nd, **Bronze Trophy** for 3rd)!
-  - **Sneak + Right-click** the Organizer to open their race-supply trade menu (or cancel an active race).
+  - **Right-click the RC Race Organizer** to open the **Race Setup & Multiplayer Lobby Popup** (instead of starting immediately!):
+    - **Choose Race Mode**: **Grand Prix (vs AI)** *(players + AI fill to 4, full podium trophies)*, **Multiplayer PvP** *(2–8 human players, no AI, full podium trophies)*, or **Solo Time Trial** *(solo hot-lap against the clock, clear track)*.
+    - **Choose Lap Count**: Adjustable from **1 to 10 Laps** (default `3`).
+    - **Multiplayer Lobby**: Nearby friends are notified and can right-click the same Organizer to view the live lobby roster, see everyone's paired RC car, **Join**, **Ready Up**, or **Leave** — up to **8 human racers** on a staggered 2×2 F1 starting grid!
+  - Features balanced race-mode speed tuning for smooth cornering, F1 `3-2-1-GO!` countdown, 5-second arena-wide firework displays on both race start and finish, checkpoint guide beacons, personalized live position/lap/time telemetry, **Emerald podium prizes (`12 / 6 / 3 / 1 Emeralds`)**, and **placeable 3D Racing Trophies** (**Diamond Trophy** for 1st, **Gold Trophy** for 2nd, **Bronze Trophy** for 3rd)!
+  - **Sneak + Right-click** the Organizer to open their race-supply trade menu (or cancel an active race / hosted lobby).
 - **Live Villager Curved Grand Prix & 101×101 Mega Circuit Blueprints**:
   - **Blueprint Site Validation & Confirmation Popup**: Right-clicking ground with either Arena Blueprint scans the exact organic curved footprint for player bases, chests, workstations, beds, existing arenas, villagers/pets/displays, and unloaded chunks, outlines the perimeter with colored preview particles, and opens a **Cancel / Proceed** confirmation popup (with a safety cooldown if base structures are detected) so you never accidentally flatten your base!
   - **Grand Prix Arena Blueprint (`55×47`)**: Buy from the **RC Hot Wheels Dealer** (or craft) and right-click open ground — a nearby villager builds a curved 5-lane Grand Prix stadium live block-by-block with continuous 1-block-tall F1 trackside guardrails on both sides of the road, mob-proof recessed stadium lighting, sweeping turns, an East S-curve chicane, West carousel bowl, Start/Finish arch, bleachers, orange booster express lane, stunt ramps, and a Pit Lane pavilion.
@@ -71,7 +75,7 @@ Requires **Java 21** (automatically provisioned via Gradle toolchains if needed)
 ./gradlew build
 ```
 
-The compiled mod JAR will be output to `build/libs/rchotwheels-1.13.0.jar`.
+The compiled mod JAR will be output to `build/libs/rchotwheels-1.14.0.jar`.
 
 To test directly in a dev client:
 
