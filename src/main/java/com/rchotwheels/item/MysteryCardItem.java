@@ -39,27 +39,23 @@ import java.util.List;
 public class MysteryCardItem extends Item {
     public static final int UNBOX_DURATION_TICKS = 24;
 
-    private static final int WEIGHT_FLAME_RUNNER = 36;
-    private static final int WEIGHT_PORSCHE = 22;
-    private static final int WEIGHT_MCLAREN = 18;
-    private static final int WEIGHT_LAMBORGHINI = 12;
-    private static final int WEIGHT_F1 = 8;
-    private static final int WEIGHT_BUGATTI = 4;
-    private static final int TOTAL_WEIGHT = WEIGHT_FLAME_RUNNER + WEIGHT_PORSCHE + WEIGHT_MCLAREN
-            + WEIGHT_LAMBORGHINI + WEIGHT_F1 + WEIGHT_BUGATTI;
-
     public MysteryCardItem(Properties properties) {
         super(properties);
     }
 
     public static CarVariant rollWeightedVariant(RandomSource random) {
-        int roll = random.nextInt(TOTAL_WEIGHT);
-        if ((roll -= WEIGHT_FLAME_RUNNER) < 0) return CarVariant.FLAME_RUNNER;
-        if ((roll -= WEIGHT_PORSCHE) < 0) return CarVariant.PORSCHE_GT;
-        if ((roll -= WEIGHT_MCLAREN) < 0) return CarVariant.MCLAREN;
-        if ((roll -= WEIGHT_LAMBORGHINI) < 0) return CarVariant.LAMBORGHINI;
-        if ((roll -= WEIGHT_F1) < 0) return CarVariant.F1_RACER;
-        return CarVariant.BUGATTI;
+        int totalWeight = 0;
+        for (CarVariant v : CarVariant.values()) {
+            totalWeight += Math.max(1, v.getMysteryWeight());
+        }
+        int roll = random.nextInt(totalWeight);
+        for (CarVariant v : CarVariant.values()) {
+            roll -= Math.max(1, v.getMysteryWeight());
+            if (roll < 0) {
+                return v;
+            }
+        }
+        return CarVariant.FLAME_RUNNER;
     }
 
     @Override
@@ -132,10 +128,10 @@ public class MysteryCardItem extends Item {
             level.playSound(null, player.getX(), player.getY(), player.getZ(),
                     SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.85F, 1.35F);
 
-            if (pulled == CarVariant.BUGATTI) {
+            if (pulled.isLegendary()) {
                 level.playSound(null, player.getX(), player.getY(), player.getZ(),
                         SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 0.9F, 1.15F);
-            } else if (pulled == CarVariant.F1_RACER || pulled == CarVariant.LAMBORGHINI) {
+            } else if (pulled.isEpicOrBetter()) {
                 level.playSound(null, player.getX(), player.getY(), player.getZ(),
                         SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.75F, 1.4F);
             }
@@ -145,9 +141,9 @@ public class MysteryCardItem extends Item {
                 Vec3 burst = player.getEyePosition().add(look.scale(0.85)).add(0.0, -0.15, 0.0);
                 serverLevel.sendParticles(new ItemParticleOption(ParticleTypes.ITEM, stack),
                         burst.x, burst.y, burst.z, 16, 0.2, 0.2, 0.2, 0.13);
-                var sparkle = (pulled == CarVariant.BUGATTI)
+                var sparkle = pulled.isLegendary()
                         ? ParticleTypes.FIREWORK
-                        : ((pulled == CarVariant.F1_RACER || pulled == CarVariant.LAMBORGHINI)
+                        : (pulled.isEpicOrBetter()
                         ? ParticleTypes.END_ROD
                         : ParticleTypes.HAPPY_VILLAGER);
                 serverLevel.sendParticles(sparkle, burst.x, burst.y, burst.z, 18, 0.35, 0.3, 0.35, 0.09);
