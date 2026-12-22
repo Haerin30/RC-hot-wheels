@@ -5,6 +5,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import com.rchotwheels.entity.CarVariant;
 import com.rchotwheels.item.CardedCarItem;
+import com.rchotwheels.item.MysteryCardItem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -51,13 +52,16 @@ public final class CardUnboxAnimation {
             return;
         }
         ItemStack stack = event.getItemStack();
-        if (!(stack.getItem() instanceof CardedCarItem)) {
+        boolean isCarded = stack.getItem() instanceof CardedCarItem;
+        boolean isMystery = stack.getItem() instanceof MysteryCardItem;
+        if (!isCarded && !isMystery) {
             return;
         }
 
+        int totalDuration = isMystery ? MysteryCardItem.UNBOX_DURATION_TICKS : CardedCarItem.UNBOX_DURATION_TICKS;
         float partialTick = event.getPartialTick();
-        float usedTicks = (CardedCarItem.UNBOX_DURATION_TICKS - player.getUseItemRemainingTicks()) + partialTick;
-        float progress = Mth.clamp(usedTicks / (float) CardedCarItem.UNBOX_DURATION_TICKS, 0.0F, 1.0F);
+        float usedTicks = (totalDuration - player.getUseItemRemainingTicks()) + partialTick;
+        float progress = Mth.clamp(usedTicks / (float) totalDuration, 0.0F, 1.0F);
         float easeOut = 1.0F - (1.0F - progress) * (1.0F - progress);
 
         boolean rightHand = (event.getHand() == InteractionHand.MAIN_HAND)
@@ -99,10 +103,17 @@ public final class CardUnboxAnimation {
         }
 
         // Subtle "RIPPING OPEN..." progress bar right below crosshair while holding Right-Click
-        if (player.isUsingItem() && player.getUseItem().getItem() instanceof CardedCarItem carded) {
-            float used = CardedCarItem.UNBOX_DURATION_TICKS - player.getUseItemRemainingTicks();
-            float progress = Mth.clamp(used / (float) CardedCarItem.UNBOX_DURATION_TICKS, 0.0F, 1.0F);
-            renderRippingBar(gui, mc.font, carded.getVariant(), progress);
+        if (player.isUsingItem()) {
+            ItemStack usedStack = player.getUseItem();
+            if (usedStack.getItem() instanceof CardedCarItem carded) {
+                float used = CardedCarItem.UNBOX_DURATION_TICKS - player.getUseItemRemainingTicks();
+                float progress = Mth.clamp(used / (float) CardedCarItem.UNBOX_DURATION_TICKS, 0.0F, 1.0F);
+                renderRippingBar(gui, mc.font, "OPENING PACK...", 0xFF000000 | carded.getVariant().getPrimaryColor(), progress);
+            } else if (usedStack.getItem() instanceof MysteryCardItem) {
+                float used = MysteryCardItem.UNBOX_DURATION_TICKS - player.getUseItemRemainingTicks();
+                float progress = Mth.clamp(used / (float) MysteryCardItem.UNBOX_DURATION_TICKS, 0.0F, 1.0F);
+                renderRippingBar(gui, mc.font, "OPENING MYSTERY PACK...", 0xFFFFC82E, progress);
+            }
         }
 
         // Celebratory pop-open showcase reveal after unboxing completes
@@ -116,20 +127,18 @@ public final class CardUnboxAnimation {
         }
     }
 
-    private static void renderRippingBar(GuiGraphics gui, Font font, CarVariant variant, float progress) {
+    private static void renderRippingBar(GuiGraphics gui, Font font, String label, int barColor, float progress) {
         int cx = gui.guiWidth() / 2;
         int cy = gui.guiHeight() / 2 + 22;
-        int w = 78;
+        int w = 84;
         int h = 6;
 
-        String label = "OPENING PACK...";
         int labelW = font.width(label);
         gui.drawString(font, label, cx - labelW / 2, cy - 11, 0xFFFFE066, true);
 
         gui.fill(cx - w / 2 - 1, cy - 1, cx + w / 2 + 1, cy + h + 1, 0xCC0D1018);
         gui.fill(cx - w / 2, cy, cx + w / 2, cy + h, 0xFF232836);
         int fillW = Math.round(w * progress);
-        int barColor = 0xFF000000 | variant.getPrimaryColor();
         if (fillW > 0) {
             gui.fill(cx - w / 2, cy, cx - w / 2 + fillW, cy + h, barColor);
             gui.fill(cx - w / 2, cy, cx - w / 2 + fillW, cy + 2, 0x66FFFFFF);
