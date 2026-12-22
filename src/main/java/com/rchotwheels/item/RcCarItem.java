@@ -1,5 +1,6 @@
 package com.rchotwheels.item;
 
+import com.rchotwheels.entity.CarVariant;
 import com.rchotwheels.entity.RcCarEntity;
 import com.rchotwheels.registry.ModEntities;
 import net.minecraft.ChatFormatting;
@@ -21,8 +22,15 @@ import net.minecraft.world.phys.Vec3;
 import java.util.List;
 
 public class RcCarItem extends Item {
-    public RcCarItem(Properties properties) {
+    private final CarVariant variant;
+
+    public RcCarItem(CarVariant variant, Properties properties) {
         super(properties);
+        this.variant = variant;
+    }
+
+    public CarVariant getVariant() {
+        return variant;
     }
 
     @Override
@@ -52,6 +60,7 @@ public class RcCarItem extends Item {
         Player player = context.getPlayer();
         float yaw = player != null ? player.getYRot() : 0.0F;
         car.moveTo(spawnPos.x, spawnPos.y, spawnPos.z, yaw, 0.0F);
+        car.setVariant(this.variant);
 
         if (!level.noCollision(car, car.getBoundingBox())) {
             return InteractionResult.FAIL;
@@ -65,7 +74,6 @@ public class RcCarItem extends Item {
             level.playSound(null, car.getX(), car.getY(), car.getZ(),
                     SoundEvents.METAL_PLACE, SoundSource.PLAYERS, 0.8F, 1.35F);
 
-            // Auto-pair any unpaired RC Controller in the player's inventory for smooth UX
             if (player != null) {
                 autoPairController(player, car);
                 if (!player.getAbilities().instabuild) {
@@ -89,6 +97,11 @@ public class RcCarItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
+        tooltipComponents.add(Component.literal(this.variant.getRarityLabel() + " Edition")
+                .withStyle(this.variant.getRarityColor()));
+        int topKmh = Math.round(this.variant.getMaxBoostSpeed() * 118.0F);
+        tooltipComponents.add(Component.literal("Top Boost Speed: " + topKmh + " KM/H")
+                .withStyle(ChatFormatting.YELLOW));
         tooltipComponents.add(Component.translatable("tooltip.rchotwheels.rc_car.place")
                 .withStyle(ChatFormatting.GRAY));
         tooltipComponents.add(Component.translatable("tooltip.rchotwheels.rc_car.pickup")

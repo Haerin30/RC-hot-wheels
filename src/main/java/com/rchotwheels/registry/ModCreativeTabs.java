@@ -1,6 +1,7 @@
 package com.rchotwheels.registry;
 
 import com.rchotwheels.RcHotWheelsMod;
+import com.rchotwheels.entity.CarVariant;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTab;
@@ -16,8 +17,14 @@ public final class ModCreativeTabs {
                     .title(Component.translatable("itemGroup.rchotwheels"))
                     .icon(() -> ModItems.RC_HOTWHEELS_CAR.get().getDefaultInstance())
                     .displayItems((parameters, output) -> {
-                        output.accept(ModItems.RC_HOTWHEELS_CAR.get());
                         output.accept(ModItems.RC_CONTROLLER.get());
+                        output.accept(ModItems.RC_STALL.get());
+                        for (CarVariant variant : CarVariant.values()) {
+                            output.accept(ModItems.getCardedItem(variant));
+                        }
+                        for (CarVariant variant : CarVariant.values()) {
+                            output.accept(ModItems.getCarItem(variant));
+                        }
                     })
                     .build()
             );

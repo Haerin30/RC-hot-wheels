@@ -1,20 +1,52 @@
 package com.rchotwheels.registry;
 
 import com.rchotwheels.RcHotWheelsMod;
+import com.rchotwheels.entity.CarVariant;
+import com.rchotwheels.item.CardedCarItem;
 import com.rchotwheels.item.RcCarItem;
 import com.rchotwheels.item.RcControllerItem;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
+import java.util.EnumMap;
+import java.util.Map;
+
 public final class ModItems {
     public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(RcHotWheelsMod.MODID);
 
-    public static final DeferredItem<RcCarItem> RC_HOTWHEELS_CAR =
-            ITEMS.register("rc_hotwheels_car", () -> new RcCarItem(new Item.Properties().stacksTo(1)));
+    public static final Map<CarVariant, DeferredItem<RcCarItem>> CAR_ITEMS = new EnumMap<>(CarVariant.class);
+    public static final Map<CarVariant, DeferredItem<CardedCarItem>> CARDED_ITEMS = new EnumMap<>(CarVariant.class);
+
+    static {
+        for (CarVariant variant : CarVariant.values()) {
+            CAR_ITEMS.put(variant, ITEMS.register(
+                    variant.getCarItemId(),
+                    () -> new RcCarItem(variant, new Item.Properties().stacksTo(1))
+            ));
+            CARDED_ITEMS.put(variant, ITEMS.register(
+                    variant.getCardedItemId(),
+                    () -> new CardedCarItem(variant, new Item.Properties().stacksTo(16))
+            ));
+        }
+    }
+
+    public static final DeferredItem<RcCarItem> RC_HOTWHEELS_CAR = CAR_ITEMS.get(CarVariant.FLAME_RUNNER);
 
     public static final DeferredItem<RcControllerItem> RC_CONTROLLER =
             ITEMS.register("rc_controller", () -> new RcControllerItem(new Item.Properties().stacksTo(1)));
+
+    public static final DeferredItem<BlockItem> RC_STALL =
+            ITEMS.registerSimpleBlockItem("rc_stall", ModBlocks.RC_STALL);
+
+    public static RcCarItem getCarItem(CarVariant variant) {
+        return CAR_ITEMS.get(variant).get();
+    }
+
+    public static CardedCarItem getCardedItem(CarVariant variant) {
+        return CARDED_ITEMS.get(variant).get();
+    }
 
     private ModItems() {}
 }

@@ -1,0 +1,124 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "rchotwheels:block/rc_stall_front",
+    "front": "rchotwheels:block/rc_stall_front",
+    "side": "rchotwheels:block/rc_stall_side",
+    "top": "rchotwheels:block/rc_stall_top",
+    "sign": "rchotwheels:block/rc_stall_sign",
+    "mini": "rchotwheels:block/rc_stall_mini"
+  },
+  "elements": [
+    {
+      "name": "counter_base",
+      "from": [0, 0, 1],
+      "to": [16, 10, 15],
+      "faces": {
+        "north": { "uv": [0, 6, 16, 16], "texture": "#front" },
+        "south": { "uv": [0, 6, 16, 16], "texture": "#side" },
+        "west":  { "uv": [1, 6, 15, 16], "texture": "#side" },
+        "east":  { "uv": [1, 6, 15, 16], "texture": "#side" },
+        "down":  { "uv": [0, 1, 16, 15], "texture": "#side" }
+      }
+    },
+    {
+      "name": "counter_top",
+      "from": [0, 10, 0],
+      "to": [16, 12, 16],
+      "faces": {
+        "up":    { "uv": [0, 0, 16, 16], "texture": "#top" },
+        "down":  { "uv": [0, 0, 16, 16], "texture": "#side" },
+        "north": { "uv": [0, 0, 16, 2], "texture": "#front" },
+        "south": { "uv": [0, 0, 16, 2], "texture": "#side" },
+        "west":  { "uv": [0, 0, 16, 2], "texture": "#side" },
+        "east":  { "uv": [0, 0, 16, 2], "texture": "#side" }
+      }
+    },
+    {
+      "name": "sign_post_left",
+      "from": [1, 12, 13],
+      "to": [2.5, 16, 14.5],
+      "faces": {
+        "north": { "uv": [0, 0, 2, 4], "texture": "#side" },
+        "south": { "uv": [0, 0, 2, 4], "texture": "#side" },
+        "west":  { "uv": [0, 0, 2, 4], "texture": "#side" },
+        "east":  { "uv": [0, 0, 2, 4], "texture": "#side" },
+        "up":    { "uv": [0, 0, 2, 2], "texture": "#side" }
+      }
+    },
+    {
+      "name": "sign_post_right",
+      "from": [13.5, 12, 13],
+      "to": [15, 16, 14.5],
+      "faces": {
+        "north": { "uv": [14, 0, 16, 4], "texture": "#side" },
+        "south": { "uv": [14, 0, 16, 4], "texture": "#side" },
+        "west":  { "uv": [14, 0, 16, 4], "texture": "#side" },
+        "east":  { "uv": [14, 0, 16, 4], "texture": "#side" },
+        "up":    { "uv": [14, 0, 16, 2], "texture": "#side" }
+      }
+    },
+    {
+      "name": "sign_board",
+      "from": [1, 13, 12.2],
+      "to": [15, 16, 14],
+      "faces": {
+        "north": { "uv": [1, 2, 15, 14], "texture": "#sign" },
+        "south": { "uv": [1, 2, 15, 14], "texture": "#sign" },
+        "west":  { "uv": [0, 2, 2, 14], "texture": "#sign" },
+        "east":  { "uv": [14, 2, 16, 14], "texture": "#sign" },
+        "up":    { "uv": [1, 0, 15, 2], "texture": "#sign" },
+        "down":  { "uv": [1, 14, 15, 16], "texture": "#sign" }
+      }
+    },
+    {
+      "name": "display_car_body",
+      "from": [2, 12, 3.5],
+      "to": [7, 13.6, 10],
+      "faces": {
+        "north": { "uv": [0, 0, 6, 4], "texture": "#mini" },
+        "south": { "uv": [0, 0, 6, 4], "texture": "#mini" },
+        "west":  { "uv": [0, 4, 8, 8], "texture": "#mini" },
+        "east":  { "uv": [0, 4, 8, 8], "texture": "#mini" },
+        "up":    { "uv": [0, 0, 6, 6], "texture": "#mini" }
+      }
+    },
+    {
+      "name": "display_car_cabin",
+      "from": [2.7, 13.6, 5.2],
+      "to": [6.3, 14.7, 8.4],
+      "faces": {
+        "north": { "uv": [8, 0, 14, 4], "texture": "#mini" },
+        "south": { "uv": [8, 0, 14, 4], "texture": "#mini" },
+        "west":  { "uv": [8, 0, 14, 4], "texture": "#mini" },
+        "east":  { "uv": [8, 0, 14, 4], "texture": "#mini" },
+        "up":    { "uv": [0, 0, 6, 4], "texture": "#mini" }
+      }
+    },
+    {
+      "name": "display_car_spoiler",
+      "from": [1.8, 13.8, 9.2],
+      "to": [7.2, 14.5, 10.3],
+      "faces": {
+        "north": { "uv": [8, 8, 16, 10], "texture": "#mini" },
+        "south": { "uv": [8, 8, 16, 10], "texture": "#mini" },
+        "west":  { "uv": [8, 8, 10, 10], "texture": "#mini" },
+        "east":  { "uv": [8, 8, 10, 10], "texture": "#mini" },
+        "up":    { "uv": [8, 8, 16, 10], "texture": "#mini" },
+        "down":  { "uv": [8, 8, 16, 10], "texture": "#mini" }
+      }
+    },
+    {
+      "name": "display_controller",
+      "from": [10, 12, 4.5],
+      "to": [14, 13.2, 8.5],
+      "faces": {
+        "north": { "uv": [8, 10, 16, 16], "texture": "#mini" },
+        "south": { "uv": [8, 10, 16, 16], "texture": "#mini" },
+        "west":  { "uv": [8, 10, 16, 16], "texture": "#mini" },
+        "east":  { "uv": [8, 10, 16, 16], "texture": "#mini" },
+        "up":    { "uv": [8, 10, 16, 16], "texture": "#mini" }
+      }
+    }
+  ]
+}

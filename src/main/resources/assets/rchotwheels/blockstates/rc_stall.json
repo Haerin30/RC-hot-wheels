@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": { "model": "rchotwheels:block/rc_stall" },
+    "facing=east":  { "model": "rchotwheels:block/rc_stall", "y": 90 },
+    "facing=south": { "model": "rchotwheels:block/rc_stall", "y": 180 },
+    "facing=west":  { "model": "rchotwheels:block/rc_stall", "y": 270 }
+  }
+}

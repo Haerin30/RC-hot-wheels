@@ -1,7 +1,6 @@
 package com.rchotwheels.entity;
 
 import com.rchotwheels.item.RcControllerItem;
-import com.rchotwheels.registry.ModItems;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -27,8 +26,8 @@ import java.util.UUID;
 
 public class RcCarEntity extends Entity {
     public static final double MAX_CONTROL_RANGE = 96.0;
-    public static final float MAX_NORMAL_SPEED = 0.72F;   // blocks/tick (~14.4 b/s)
-    public static final float MAX_BOOST_SPEED = 1.05F;    // blocks/tick (~21.0 b/s)
+    public static final float MAX_NORMAL_SPEED = 0.72F;
+    public static final float MAX_BOOST_SPEED = 1.05F;
     public static final float MAX_REVERSE_SPEED = 0.34F;
     public static final float MAX_BOOST_ENERGY = 100.0F;
 
@@ -48,8 +47,10 @@ public class RcCarEntity extends Entity {
             SynchedEntityData.defineId(RcCarEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Optional<UUID>> DATA_OWNER_UUID =
             SynchedEntityData.defineId(RcCarEntity.class, EntityDataSerializers.OPTIONAL_UUID);
+    private static final EntityDataAccessor<String> DATA_VARIANT =
+            SynchedEntityData.defineId(RcCarEntity.class, EntityDataSerializers.STRING);
 
-    // Server-side driver inputs (with short timeout if controller stops sending)
+    // Server-side driver inputs
     private float inputThrottle = 0.0F;
     private float inputSteer = 0.0F;
     private boolean inputDrifting = false;
@@ -62,7 +63,7 @@ public class RcCarEntity extends Entity {
     private float steerAngle = 0.0F;
     private float driftAngle = 0.0F;
     private float driftCharge = 0.0F;
-    private int driftDirection = 0; // -1 left, +1 right, 0 none
+    private int driftDirection = 0;
     private int miniTurboTicks = 0;
     private float boostEnergy = MAX_BOOST_ENERGY;
     private boolean wasOnGround = true;
@@ -100,6 +101,15 @@ public class RcCarEntity extends Entity {
         builder.define(DATA_BOOST_ENERGY, MAX_BOOST_ENERGY);
         builder.define(DATA_DRIFT_CHARGE, 0.0F);
         builder.define(DATA_OWNER_UUID, Optional.empty());
+        builder.define(DATA_VARIANT, CarVariant.FLAME_RUNNER.getId());
+    }
+
+    public CarVariant getVariant() {
+        return CarVariant.byId(this.entityData.get(DATA_VARIANT));
+    }
+
+    public void setVariant(CarVariant variant) {
+        this.entityData.set(DATA_VARIANT, variant.getId());
     }
 
     public void applyDriverInput(float throttle, float steer, boolean drifting, boolean boosting) {
@@ -140,14 +150,13 @@ public class RcCarEntity extends Entity {
 
     @Override
     public ItemStack getPickResult() {
-        return new ItemStack(ModItems.RC_HOTWHEELS_CAR.get());
+        return new ItemStack(getVariant().getLooseCarItem());
     }
 
     @Override
     public InteractionResult interact(Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
 
-        // If player is holding the RC controller, pair it to this car!
         if (stack.getItem() instanceof RcControllerItem) {
             if (!this.level().isClientSide) {
                 RcControllerItem.linkCar(stack, this, player);
@@ -155,7 +164,6 @@ public class RcCarEntity extends Entity {
             return InteractionResult.sidedSuccess(this.level().isClientSide);
         }
 
-        // Sneak + Right-Click picks up the car cleanly
         if (player.isShiftKeyDown()) {
             if (!this.level().isClientSide) {
                 pickupCar(player);
@@ -182,7 +190,7 @@ public class RcCarEntity extends Entity {
         this.level().playSound(null, this.getX(), this.getY(), this.getZ(),
                 SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.7F, 1.3F);
         if (!player.getAbilities().instabuild) {
-            ItemStack carStack = new ItemStack(ModItems.RC_HOTWHEELS_CAR.get());
+            ItemStack carStack = new ItemStack(getVariant().getLooseCarItem());
             if (!player.getInventory().add(carStack)) {
                 this.spawnAtLocation(carStack);
             }
@@ -218,6 +226,12 @@ public class RcCarEntity extends Entity {
     }
 
     private void tickServerPhysics() {
+        CarVariant variant = getVariant();
+        float variantNormalMax = variant.getMaxNormalSpeed();
+        float variantBoostMax = variant.getMaxBoostSpeed();
+        float variantAccel = variant.getAcceleration();
+        float variantTurn = variant.getTurnRate();
+
         if (this.inputTimeoutTicks > 0) {
             this.inputTimeoutTicks--;
             if (this.inputTimeoutTicks == 0) {
@@ -231,23 +245,19 @@ public class RcCarEntity extends Entity {
         boolean inWater = this.isInWater();
         boolean grounded = this.onGround();
 
-        // Smooth front-wheel steering angle
         float targetSteer = this.inputSteer * 28.0F;
         this.steerAngle = Mth.lerp(0.35F, this.steerAngle, targetSteer);
 
-        // Mini-turbo countdown (granted upon releasing a charged drift)
         if (this.miniTurboTicks > 0) {
             this.miniTurboTicks--;
         }
 
-        // Determine boosting state
         boolean wantsBoost = this.inputBoosting && this.boostEnergy > 1.5F && this.inputThrottle >= 0.0F;
         boolean activelyBoosting = wantsBoost || this.miniTurboTicks > 0;
         if (wantsBoost) {
-            this.boostEnergy = Math.max(0.0F, this.boostEnergy - 1.65F);
+            this.boostEnergy = Math.max(0.0F, this.boostEnergy - (1.65F * variant.getBoostDrainMultiplier()));
         }
 
-        // Determine drifting state
         boolean canDrift = grounded && !inWater && this.forwardSpeed > 0.24F;
         boolean wasDrifting = this.entityData.get(DATA_DRIFTING);
         boolean activelyDrifting = false;
@@ -258,17 +268,15 @@ public class RcCarEntity extends Entity {
             }
             if (this.driftDirection != 0) {
                 activelyDrifting = true;
-                // Charge drift meter & refill turbo energy!
                 this.driftCharge = Math.min(1.0F, this.driftCharge + 0.045F);
                 this.boostEnergy = Math.min(MAX_BOOST_ENERGY, this.boostEnergy + 1.15F);
             }
         }
 
-        // Releasing a charged drift triggers a snappy Hot Wheels mini-turbo!
         if (wasDrifting && !activelyDrifting) {
             if (this.driftCharge >= 0.55F) {
                 this.miniTurboTicks = this.driftCharge >= 0.95F ? 22 : 13;
-                this.forwardSpeed = Math.min(MAX_BOOST_SPEED, this.forwardSpeed + 0.22F);
+                this.forwardSpeed = Math.min(variantBoostMax, this.forwardSpeed + 0.24F);
                 this.level().playSound(null, this.getX(), this.getY(), this.getZ(),
                         SoundEvents.FIREWORK_ROCKET_LAUNCH, SoundSource.NEUTRAL, 0.45F, 1.55F);
             }
@@ -279,40 +287,34 @@ public class RcCarEntity extends Entity {
             this.driftDirection = 0;
         }
 
-        // Passive slow boost recharge when not boosting
         if (!wantsBoost) {
             this.boostEnergy = Math.min(MAX_BOOST_ENERGY, this.boostEnergy + 0.22F);
         }
 
-        // Acceleration / braking / drag
-        float topSpeed = activelyBoosting ? MAX_BOOST_SPEED : MAX_NORMAL_SPEED;
+        float topSpeed = activelyBoosting ? variantBoostMax : variantNormalMax;
         if (inWater) {
             topSpeed *= 0.45F;
         }
 
-        float accel = activelyBoosting ? 0.075F : 0.042F;
+        float accel = activelyBoosting ? (variantAccel * 1.78F) : variantAccel;
         if (!grounded && !inWater) {
-            accel *= 0.15F; // minor air control
+            accel *= 0.15F;
         }
 
         if (this.inputThrottle > 0.01F || activelyBoosting) {
             float throttleAmt = activelyBoosting ? 1.0F : this.inputThrottle;
             if (this.forwardSpeed < 0.0F) {
-                // Strong braking from reverse
                 this.forwardSpeed += 0.095F;
             } else {
                 this.forwardSpeed += accel * throttleAmt;
             }
         } else if (this.inputThrottle < -0.01F) {
             if (this.forwardSpeed > 0.05F) {
-                // Braking from forward
                 this.forwardSpeed -= 0.085F;
             } else {
-                // Reverse gear
                 this.forwardSpeed += 0.032F * this.inputThrottle;
             }
         } else {
-            // Natural rolling friction
             float friction = grounded ? 0.92F : 0.985F;
             this.forwardSpeed *= friction;
             if (Math.abs(this.forwardSpeed) < 0.004F) {
@@ -320,37 +322,31 @@ public class RcCarEntity extends Entity {
             }
         }
 
-        // Slight drift speed scrub unless boosting
         if (activelyDrifting && !activelyBoosting) {
             this.forwardSpeed *= 0.985F;
         }
 
-        // Soft speed cap (allows smooth decay after boost ends)
         if (this.forwardSpeed > topSpeed) {
             this.forwardSpeed = Mth.lerp(0.14F, this.forwardSpeed, topSpeed);
         }
-        this.forwardSpeed = Mth.clamp(this.forwardSpeed, -MAX_REVERSE_SPEED, MAX_BOOST_SPEED);
+        this.forwardSpeed = Mth.clamp(this.forwardSpeed, -MAX_REVERSE_SPEED, variantBoostMax);
 
-        // Steering & yaw rotation
         float speedFactor = Mth.clamp(Math.abs(this.forwardSpeed) / 0.22F, 0.0F, 1.0F);
         float reverseSign = this.forwardSpeed >= -0.001F ? 1.0F : -1.0F;
 
         float turnRate;
         if (activelyDrifting) {
-            // While drifting, car naturally holds the drift turn and player can tighten or widen the arc!
             float driftTurnInput = (this.driftDirection * 0.65F) + (this.inputSteer * 0.55F);
-            turnRate = driftTurnInput * 9.8F * speedFactor;
+            turnRate = driftTurnInput * (variantTurn * 1.14F) * speedFactor;
 
             float targetDriftSlip = this.driftDirection * 26.0F + this.inputSteer * 8.0F;
             this.driftAngle = Mth.lerp(0.24F, this.driftAngle, targetDriftSlip);
 
-            // Push lateral slide opposite to the turn direction for juicy tail-out drift physics
             float targetLateral = -this.driftDirection * this.forwardSpeed * 0.34F;
             this.lateralVelocity = Mth.lerp(0.22F, this.lateralVelocity, targetLateral);
         } else {
-            // Crisp arcade grip steering (slightly gentler at extreme boost speeds so it stays controllable)
-            float highSpeedDamp = Mth.lerp(Mth.clamp(Math.abs(this.forwardSpeed) / MAX_BOOST_SPEED, 0.0F, 1.0F), 1.0F, 0.72F);
-            turnRate = this.inputSteer * 8.6F * speedFactor * highSpeedDamp * reverseSign;
+            float highSpeedDamp = Mth.lerp(Mth.clamp(Math.abs(this.forwardSpeed) / variantBoostMax, 0.0F, 1.0F), 1.0F, 0.72F);
+            turnRate = this.inputSteer * variantTurn * speedFactor * highSpeedDamp * reverseSign;
             if (!grounded) {
                 turnRate *= 0.25F;
             }
@@ -361,7 +357,6 @@ public class RcCarEntity extends Entity {
         float newYaw = this.getYRot() + turnRate;
         this.setYRot(Mth.wrapDegrees(newYaw));
 
-        // Convert forward + lateral velocities to world X/Z
         float yawRad = this.getYRot() * Mth.DEG_TO_RAD;
         double forwardX = -Mth.sin(yawRad);
         double forwardZ = Mth.cos(yawRad);
@@ -371,14 +366,13 @@ public class RcCarEntity extends Entity {
         double vx = forwardX * this.forwardSpeed + rightX * this.lateralVelocity;
         double vz = forwardZ * this.forwardSpeed + rightZ * this.lateralVelocity;
 
-        // Vertical velocity (gravity + water buoyancy)
         double vy = this.getDeltaMovement().y;
         if (inWater) {
             vy = Math.min(vy + 0.04, 0.08);
             vx *= 0.85;
             vz *= 0.85;
         } else {
-            vy -= 0.075; // crisp RC gravity for fun jumps!
+            vy -= 0.075;
             vy = Math.max(vy, -1.5);
         }
 
@@ -386,7 +380,6 @@ public class RcCarEntity extends Entity {
         this.setDeltaMovement(vx, vy, vz);
         this.move(MoverType.SELF, this.getDeltaMovement());
 
-        // Wall collision slowdown (preserves sliding along walls instead of instant freeze)
         if (this.horizontalCollision) {
             Vec3 moved = this.position().subtract(prevPos);
             double actualHoriz = Math.hypot(moved.x, moved.z);
@@ -397,21 +390,18 @@ public class RcCarEntity extends Entity {
             }
         }
 
-        // Dynamic pitch: tilt nose up/down when airborne on jumps!
         float targetPitch = 0.0F;
         if (!this.onGround() && !inWater) {
             targetPitch = Mth.clamp((float) (-this.getDeltaMovement().y * 38.0), -28.0F, 28.0F);
         }
         this.setXRot(Mth.lerp(0.28F, this.getXRot(), targetPitch));
 
-        // Landing sound & subtle feedback
         if (!this.wasOnGround && this.onGround() && vy < -0.25) {
             this.level().playSound(null, this.getX(), this.getY(), this.getZ(),
                     SoundEvents.STONE_FALL, SoundSource.NEUTRAL, 0.35F, 1.4F);
         }
         this.wasOnGround = this.onGround();
 
-        // Engine & boost audio ticks
         if (activelyBoosting && this.tickCount % 4 == 0) {
             this.level().playSound(null, this.getX(), this.getY(), this.getZ(),
                     SoundEvents.BLAZE_SHOOT, SoundSource.NEUTRAL, 0.16F, 1.7F + this.random.nextFloat() * 0.25F);
@@ -419,12 +409,11 @@ public class RcCarEntity extends Entity {
             this.level().playSound(null, this.getX(), this.getY(), this.getZ(),
                     SoundEvents.SAND_STEP, SoundSource.NEUTRAL, 0.35F, 1.55F + this.driftCharge * 0.35F);
         } else if (Math.abs(this.forwardSpeed) > 0.12F && this.tickCount % 6 == 0) {
-            float pitch = 0.9F + (Math.abs(this.forwardSpeed) / MAX_BOOST_SPEED) * 1.0F;
+            float pitch = 0.9F + (Math.abs(this.forwardSpeed) / variantBoostMax) * 1.1F;
             this.level().playSound(null, this.getX(), this.getY(), this.getZ(),
                     SoundEvents.MINECART_RIDING, SoundSource.NEUTRAL, 0.08F, pitch);
         }
 
-        // Sync state to clients
         this.entityData.set(DATA_SPEED, this.forwardSpeed);
         this.entityData.set(DATA_STEER_ANGLE, this.steerAngle);
         this.entityData.set(DATA_DRIFT_ANGLE, this.driftAngle);
@@ -454,12 +443,11 @@ public class RcCarEntity extends Entity {
         float drift = getSyncedDriftAngle();
 
         this.prevWheelSpin = this.wheelSpin;
-        this.wheelSpin += speed * 2.4F; // radians per tick proportional to speed
+        this.wheelSpin += speed * 2.4F;
 
         this.prevSteerAngle = Mth.lerp(0.5F, this.prevSteerAngle, steer);
         this.prevDriftAngle = Mth.lerp(0.5F, this.prevDriftAngle, drift);
 
-        // Flexible RC antenna whip sway from acceleration and lateral cornering/drifting
         float accel = speed - this.prevClientSpeed;
         this.prevClientSpeed = speed;
         this.prevAntennaPitch = this.antennaPitch;
@@ -470,7 +458,6 @@ public class RcCarEntity extends Entity {
         this.antennaPitch = Mth.lerp(0.28F, this.antennaPitch, targetAntPitch);
         this.antennaRoll = Mth.lerp(0.28F, this.antennaRoll, targetAntRoll);
 
-        // Spawn juicy drift smoke, drift sparks, and turbo exhaust flame particles!
         float visualYawRad = (this.getYRot() + drift) * Mth.DEG_TO_RAD;
         double backX = Mth.sin(visualYawRad);
         double backZ = -Mth.cos(visualYawRad);
@@ -478,11 +465,12 @@ public class RcCarEntity extends Entity {
         double sideZ = Mth.sin(visualYawRad);
 
         if (isBoosting()) {
+            var flameType = getVariant() == CarVariant.BUGATTI ? ParticleTypes.SOUL_FIRE_FLAME : ParticleTypes.FLAME;
             for (int pipe = -1; pipe <= 1; pipe += 2) {
                 double px = this.getX() + backX * 0.52 + sideX * (pipe * 0.14);
                 double py = this.getY() + 0.16;
                 double pz = this.getZ() + backZ * 0.52 + sideZ * (pipe * 0.14);
-                this.level().addParticle(ParticleTypes.FLAME, px, py, pz,
+                this.level().addParticle(flameType, px, py, pz,
                         backX * 0.12 + (this.random.nextDouble() - 0.5) * 0.03,
                         0.02,
                         backZ * 0.12 + (this.random.nextDouble() - 0.5) * 0.03);
@@ -504,7 +492,6 @@ public class RcCarEntity extends Entity {
                         0.03,
                         (this.random.nextDouble() - 0.5) * 0.05);
 
-                // Charged drift sparks! (Gold/Flame at tier 1, Soul Fire blue at max charge!)
                 if (charge >= 0.55F) {
                     var spark = charge >= 0.95F ? ParticleTypes.SOUL_FIRE_FLAME : ParticleTypes.FLAME;
                     this.level().addParticle(spark, wx, wy + 0.03, wz,
@@ -515,8 +502,6 @@ public class RcCarEntity extends Entity {
             }
         }
     }
-
-    // --- Accessors ---
 
     public float getSyncedSpeed() {
         return this.entityData.get(DATA_SPEED);
@@ -554,9 +539,6 @@ public class RcCarEntity extends Entity {
         this.entityData.set(DATA_OWNER_UUID, Optional.ofNullable(uuid));
     }
 
-    /**
-     * Scaled speedometer value (approx. 0 - 125 KM/H) for the RC HUD.
-     */
     public int getDisplayKmh() {
         return Math.round(Math.abs(getSyncedSpeed()) * 118.0F);
     }
@@ -570,6 +552,9 @@ public class RcCarEntity extends Entity {
             this.boostEnergy = Mth.clamp(tag.getFloat("BoostEnergy"), 0.0F, MAX_BOOST_ENERGY);
             this.entityData.set(DATA_BOOST_ENERGY, this.boostEnergy);
         }
+        if (tag.contains("Variant")) {
+            setVariant(CarVariant.byId(tag.getString("Variant")));
+        }
     }
 
     @Override
@@ -579,5 +564,6 @@ public class RcCarEntity extends Entity {
             tag.putUUID("Owner", owner);
         }
         tag.putFloat("BoostEnergy", this.boostEnergy);
+        tag.putString("Variant", getVariant().getId());
     }
 }

@@ -1,6 +1,7 @@
 package com.rchotwheels.registry;
 
 import com.rchotwheels.RcHotWheelsMod;
+import com.rchotwheels.entity.CardedDisplayEntity;
 import com.rchotwheels.entity.RcCarEntity;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.entity.EntityType;
@@ -20,6 +21,15 @@ public final class ModEntities {
                             .clientTrackingRange(10)
                             .updateInterval(1)
                             .build(RcHotWheelsMod.id("rc_car").toString())
+            );
+
+    public static final DeferredHolder<EntityType<?>, EntityType<CardedDisplayEntity>> CARDED_DISPLAY =
+            ENTITY_TYPES.register("carded_display", () ->
+                    EntityType.Builder.<CardedDisplayEntity>of(CardedDisplayEntity::new, MobCategory.MISC)
+                            .sized(0.54F, 0.72F)
+                            .clientTrackingRange(8)
+                            .updateInterval(20)
+                            .build(RcHotWheelsMod.id("carded_display").toString())
             );
 
     private ModEntities() {}
