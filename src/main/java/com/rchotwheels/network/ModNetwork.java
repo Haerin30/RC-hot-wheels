@@ -18,6 +18,11 @@ public final class ModNetwork {
                 RcRecallPayload.STREAM_CODEC,
                 RcRecallPayload::handleServer
         );
+        registrar.playToServer(
+                RcCameraModePayload.TYPE,
+                RcCameraModePayload.STREAM_CODEC,
+                RcCameraModePayload::handleServer
+        );
         registrar.playToClient(
                 CardUnboxPayload.TYPE,
                 CardUnboxPayload.STREAM_CODEC,

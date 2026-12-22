@@ -5,6 +5,7 @@ import com.rchotwheels.block.TrackRampBlock;
 import com.rchotwheels.item.RcControllerItem;
 import com.rchotwheels.registry.ModBlocks;
 import com.rchotwheels.world.ModChunkTickets;
+import com.rchotwheels.world.RcServerCameraManager;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
@@ -38,7 +39,7 @@ import java.util.Set;
 import java.util.UUID;
 
 public class RcCarEntity extends Entity {
-    public static final double MAX_CONTROL_RANGE = 512.0;
+    public static final double MAX_CONTROL_RANGE = 2048.0;
     public static final float MAX_NORMAL_SPEED = 0.72F;
     public static final float MAX_BOOST_SPEED = 1.05F;
     public static final float MAX_REVERSE_SPEED = 0.34F;
@@ -110,6 +111,7 @@ public class RcCarEntity extends Entity {
     public RcCarEntity(EntityType<? extends RcCarEntity> entityType, Level level) {
         super(entityType, level);
         this.blocksBuilding = true;
+        this.noCulling = true;
     }
 
     @Override
@@ -213,7 +215,8 @@ public class RcCarEntity extends Entity {
 
     @Override
     public boolean shouldRenderAtSqrDistance(double distance) {
-        return distance < MAX_CONTROL_RANGE * MAX_CONTROL_RANGE;
+        // Always render RC cars across huge arenas regardless of vanilla's tiny-hitbox distance scaling!
+        return true;
     }
 
     @Override
@@ -487,35 +490,43 @@ public class RcCarEntity extends Entity {
 
         boolean atRangeEdge = false;
         if (this.level() instanceof ServerLevel serverLevel) {
+            boolean enteredNewChunk = !this.chunkPosition().equals(this.lastForcedCenter);
             updateChunkTickets(serverLevel, this.chunkTicketGraceTicks > 0);
 
-            // Prevent driving past the controlling player's loaded render distance so the car never gets stranded!
             ServerPlayer driver = resolveActiveDriver(serverLevel);
             if (driver != null) {
-                double nextX = this.getX() + vx;
-                double nextZ = this.getZ() + vz;
-                double curDistSqr = this.distanceToSqr(driver.getX(), this.getY(), driver.getZ());
-                double nextDistSqr = (nextX - driver.getX()) * (nextX - driver.getX())
-                        + (nextZ - driver.getZ()) * (nextZ - driver.getZ());
+                boolean usingRcCamera = RcServerCameraManager.getActiveCameraCar(driver) == this;
+                if (usingRcCamera) {
+                    // Stream terrain chunks & entities live around the RC car as it crosses chunks!
+                    if (enteredNewChunk || this.tickCount % 20 == 0) {
+                        RcServerCameraManager.refreshPlayerTracking(driver);
+                    }
+                } else {
+                    // In Player View (not RC Camera), keep car inside the player's rendered chunks so it never disappears!
+                    double nextX = this.getX() + vx;
+                    double nextZ = this.getZ() + vz;
+                    double curDistSqr = this.distanceToSqr(driver.getX(), this.getY(), driver.getZ());
+                    double nextDistSqr = (nextX - driver.getX()) * (nextX - driver.getX())
+                            + (nextZ - driver.getZ()) * (nextZ - driver.getZ());
 
-                boolean movingFurther = nextDistSqr > curDistSqr;
-                boolean outsideView = !isWithinSafeRenderBounds(driver, nextX, nextZ);
-                if (outsideView) {
-                    atRangeEdge = true;
-                    if (movingFurther) {
-                        // Strip outward radial motion so the player can smoothly turn around & drive back!
-                        double dx = this.getX() - driver.getX();
-                        double dz = this.getZ() - driver.getZ();
-                        double len = Math.hypot(dx, dz);
-                        if (len > 0.001) {
-                            double nx = dx / len;
-                            double nz = dz / len;
-                            double radial = vx * nx + vz * nz;
-                            if (radial > 0.0) {
-                                vx -= nx * radial;
-                                vz -= nz * radial;
-                                this.forwardSpeed *= 0.4F;
-                                this.lateralVelocity *= 0.4F;
+                    boolean movingFurther = nextDistSqr > curDistSqr;
+                    boolean outsideView = !isWithinSafeRenderBounds(driver, nextX, nextZ);
+                    if (outsideView) {
+                        atRangeEdge = true;
+                        if (movingFurther) {
+                            double dx = this.getX() - driver.getX();
+                            double dz = this.getZ() - driver.getZ();
+                            double len = Math.hypot(dx, dz);
+                            if (len > 0.001) {
+                                double nx = dx / len;
+                                double nz = dz / len;
+                                double radial = vx * nx + vz * nz;
+                                if (radial > 0.0) {
+                                    vx -= nx * radial;
+                                    vz -= nz * radial;
+                                    this.forwardSpeed *= 0.4F;
+                                    this.lateralVelocity *= 0.4F;
+                                }
                             }
                         }
                     }

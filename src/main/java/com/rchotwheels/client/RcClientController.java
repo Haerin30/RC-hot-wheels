@@ -2,6 +2,7 @@ package com.rchotwheels.client;
 
 import com.rchotwheels.entity.RcCarEntity;
 import com.rchotwheels.item.RcControllerItem;
+import com.rchotwheels.network.RcCameraModePayload;
 import com.rchotwheels.network.RcInputPayload;
 import com.rchotwheels.network.RcRecallPayload;
 import net.minecraft.ChatFormatting;
@@ -88,6 +89,7 @@ public final class RcClientController {
             rcCameraEnabled = true;
             mc.setCameraEntity(activeCar);
             mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+            PacketDistributor.sendToServer(new RcCameraModePayload(true, activeCar.getId()));
             if (notify) {
                 mc.player.displayClientMessage(
                         Component.translatable("message.rchotwheels.camera_on").withStyle(ChatFormatting.AQUA),
@@ -100,6 +102,9 @@ public final class RcClientController {
                 cameraYawInitialized = false;
                 mc.setCameraEntity(mc.player);
                 mc.options.setCameraType(savedCameraType);
+                if (mc.getConnection() != null) {
+                    PacketDistributor.sendToServer(new RcCameraModePayload(false, -1));
+                }
                 if (notify) {
                     mc.player.displayClientMessage(
                             Component.translatable("message.rchotwheels.camera_off").withStyle(ChatFormatting.GRAY),

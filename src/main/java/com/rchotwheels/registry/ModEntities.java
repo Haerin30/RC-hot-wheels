@@ -18,7 +18,7 @@ public final class ModEntities {
                     EntityType.Builder.<RcCarEntity>of(RcCarEntity::new, MobCategory.MISC)
                             .sized(0.75F, 0.42F)
                             .eyeHeight(0.32F)
-                            .clientTrackingRange(32)
+                            .clientTrackingRange(64)
                             .updateInterval(1)
                             .build(RcHotWheelsMod.id("rc_car").toString())
             );
