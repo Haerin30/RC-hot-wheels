@@ -15,14 +15,14 @@ Drive miniature RC Hot Wheels cars around your Minecraft 1.21.1 world with arcad
   - Cars traded from the **RC Hot Wheels Dealer** come **carded in real-life blister packs**!
   - **Display Mint-in-Box**: Right-click any wall to hang on a pegboard or right-click a shelf/table to stand on a mini easel—renders the collector card, a 3D miniature casting inside, and a translucent glossy plastic blister bubble.
   - **Unbox & Drive**: Hold Right-click in the air (or Sneak + Hold Right-click) to rip open the blister pack with a tearing/peeling animation, flying cardboard crumbs, and an elastic collector reveal!
-- **Live Villager Grand Prix Stadium Builder (`Grand Prix Arena Blueprint`)**:
+- **Live Villager Curved Grand Prix Mega Circuit (`Grand Prix Arena Blueprint`)**:
   - Buy a **Grand Prix Arena Blueprint** from the **RC Hot Wheels Dealer** (or craft one) and right-click open ground to place a construction stake.
-  - A nearby villager (or newly arrived RC Dealer builder) actively walks around the site constructing a full **27×27 Grand Prix Stadium** block-by-block in real time—complete with a 3-lane Racing Asphalt circuit, Hot Wheels Orange Track & Turbo Boosters, infield Stunt Jump Ramps, checkered Start/Finish gantry arch, 4 corner floodlights, spectator bleachers, and a Pit Lane showroom with a built-in RC Stall & Glass Display Cases!
-- **Hot Wheels Race Track & Asphalt Road System**:
-  - **Hot Wheels Orange Track**: Low-profile orange track with raised side guide rails that gives RC cars a **+16% speed boost**.
+  - A nearby villager (or newly arrived RC Dealer builder) actively walks around the site constructing a huge **55×47 non-rectangular Grand Prix Mega Circuit** block-by-block in real time—complete with a 5-lane sweeping curved Racing Asphalt track, Turn 1 wide hairpin, inward East S-curve chicane, West carousel bowl, curved F1 red-and-white apex curbs, gravel runoff traps, Hot Wheels Orange Track & 3 Turbo Boosters, infield Stunt Jump Ramps, checkered Start/Finish gantry arch, grandstands, 8 perimeter floodlights, and a Pit Lane showroom with a built-in RC Stall & Glass Display Cases!
+- **Auto-Curving Race Track & Asphalt Road System**:
+  - **Hot Wheels Orange Track**: Auto-curves smoothly at 90° corners (`Sneak + Right-Click` cycles Straight / Curve Right / Curve Left) with raised curved guide rails and a **+16% speed boost**.
   - **Hot Wheels Turbo Booster**: Glowing motorized boost pad that launches RC cars forward, refills +30 boost energy, and triggers a free speed surge.
   - **Hot Wheels Stunt Ramp**: Angled directional launch ramp that sends fast RC cars soaring into the air for gap jumps and stunts.
-  - **Racing Asphalt Road**: Dark tarmac with dashed center lines and F1 red-and-white curbs giving **+12% speed** and **+20% faster drift turbo charging**.
+  - **Racing Asphalt Road**: Auto-curves smoothly at 90° corners and blends into seamless wide tarmac (`Sneak + Right-Click` cycles Straight / Curve Right / Curve Left / Wide Tarmac) with curved white racing lines, F1 red-and-white curbs, **+12% speed**, and **+20% faster drift turbo charging**.
 - **RC Glass Display Case / Collector Shelf**:
   - Craft (or buy from the dealer) stackable, softly LED-lit **RC Glass Display Cases** to build a Hot Wheels showroom wall!
   - Right-click the lower or upper half of the case with up to **2 loose 3D RC cars** to angle them on the 2-tier glass shelves, or place **1 Mint-in-Box Carded Pack** inside (the middle glass shelf automatically hides to form a full-height collector vitrine).
@@ -63,7 +63,7 @@ Requires **Java 21** (automatically provisioned via Gradle toolchains if needed)
 ./gradlew build
 ```
 
-The compiled mod JAR will be output to `build/libs/rchotwheels-1.6.1.jar`.
+The compiled mod JAR will be output to `build/libs/rchotwheels-1.7.0.jar`.
 
 To test directly in a dev client:
 

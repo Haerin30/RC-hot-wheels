@@ -1,8 +1,23 @@
 {
   "variants": {
-    "facing=north": { "model": "rchotwheels:block/hotwheels_track" },
-    "facing=east":  { "model": "rchotwheels:block/hotwheels_track", "y": 90 },
-    "facing=south": { "model": "rchotwheels:block/hotwheels_track", "y": 180 },
-    "facing=west":  { "model": "rchotwheels:block/hotwheels_track", "y": 270 }
+    "facing=north,shape=straight":    { "model": "rchotwheels:block/hotwheels_track" },
+    "facing=east,shape=straight":     { "model": "rchotwheels:block/hotwheels_track", "y": 90 },
+    "facing=south,shape=straight":    { "model": "rchotwheels:block/hotwheels_track", "y": 180 },
+    "facing=west,shape=straight":     { "model": "rchotwheels:block/hotwheels_track", "y": 270 },
+
+    "facing=north,shape=curve_right": { "model": "rchotwheels:block/hotwheels_track_curve", "y": 0 },
+    "facing=east,shape=curve_right":  { "model": "rchotwheels:block/hotwheels_track_curve", "y": 90 },
+    "facing=south,shape=curve_right": { "model": "rchotwheels:block/hotwheels_track_curve", "y": 180 },
+    "facing=west,shape=curve_right":  { "model": "rchotwheels:block/hotwheels_track_curve", "y": 270 },
+
+    "facing=north,shape=curve_left":  { "model": "rchotwheels:block/hotwheels_track_curve", "y": 90 },
+    "facing=east,shape=curve_left":   { "model": "rchotwheels:block/hotwheels_track_curve", "y": 180 },
+    "facing=south,shape=curve_left":  { "model": "rchotwheels:block/hotwheels_track_curve", "y": 270 },
+    "facing=west,shape=curve_left":   { "model": "rchotwheels:block/hotwheels_track_curve", "y": 0 },
+
+    "facing=north,shape=wide":        { "model": "rchotwheels:block/hotwheels_track" },
+    "facing=east,shape=wide":         { "model": "rchotwheels:block/hotwheels_track", "y": 90 },
+    "facing=south,shape=wide":        { "model": "rchotwheels:block/hotwheels_track", "y": 180 },
+    "facing=west,shape=wide":         { "model": "rchotwheels:block/hotwheels_track", "y": 270 }
   }
 }

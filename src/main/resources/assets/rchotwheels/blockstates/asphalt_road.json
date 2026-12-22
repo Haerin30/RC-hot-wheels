@@ -1,8 +1,23 @@
 {
   "variants": {
-    "facing=north": { "model": "rchotwheels:block/asphalt_road" },
-    "facing=east":  { "model": "rchotwheels:block/asphalt_road", "y": 90 },
-    "facing=south": { "model": "rchotwheels:block/asphalt_road", "y": 180 },
-    "facing=west":  { "model": "rchotwheels:block/asphalt_road", "y": 270 }
+    "facing=north,shape=straight":    { "model": "rchotwheels:block/asphalt_road" },
+    "facing=east,shape=straight":     { "model": "rchotwheels:block/asphalt_road", "y": 90 },
+    "facing=south,shape=straight":    { "model": "rchotwheels:block/asphalt_road", "y": 180 },
+    "facing=west,shape=straight":     { "model": "rchotwheels:block/asphalt_road", "y": 270 },
+
+    "facing=north,shape=curve_right": { "model": "rchotwheels:block/asphalt_road_curve", "y": 0 },
+    "facing=east,shape=curve_right":  { "model": "rchotwheels:block/asphalt_road_curve", "y": 90 },
+    "facing=south,shape=curve_right": { "model": "rchotwheels:block/asphalt_road_curve", "y": 180 },
+    "facing=west,shape=curve_right":  { "model": "rchotwheels:block/asphalt_road_curve", "y": 270 },
+
+    "facing=north,shape=curve_left":  { "model": "rchotwheels:block/asphalt_road_curve", "y": 90 },
+    "facing=east,shape=curve_left":   { "model": "rchotwheels:block/asphalt_road_curve", "y": 180 },
+    "facing=south,shape=curve_left":  { "model": "rchotwheels:block/asphalt_road_curve", "y": 270 },
+    "facing=west,shape=curve_left":   { "model": "rchotwheels:block/asphalt_road_curve", "y": 0 },
+
+    "facing=north,shape=wide":        { "model": "rchotwheels:block/asphalt_road_wide" },
+    "facing=east,shape=wide":         { "model": "rchotwheels:block/asphalt_road_wide" },
+    "facing=south,shape=wide":        { "model": "rchotwheels:block/asphalt_road_wide" },
+    "facing=west,shape=wide":         { "model": "rchotwheels:block/asphalt_road_wide" }
   }
 }

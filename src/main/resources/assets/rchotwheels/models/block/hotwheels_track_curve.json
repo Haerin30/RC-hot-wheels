@@ -1,0 +1,59 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "rchotwheels:block/hotwheels_track_curve_top",
+    "top": "rchotwheels:block/hotwheels_track_curve_top",
+    "side": "rchotwheels:block/hotwheels_track_side"
+  },
+  "elements": [
+    {
+      "name": "track_curve_deck",
+      "from": [0, 0, 0],
+      "to": [16, 2.8, 16],
+      "faces": {
+        "up":    { "uv": [0, 0, 16, 16], "texture": "#top" },
+        "down":  { "uv": [0, 0, 16, 16], "texture": "#side" },
+        "north": { "uv": [0, 13, 16, 16], "texture": "#side" },
+        "south": { "uv": [0, 13, 16, 16], "texture": "#side" },
+        "west":  { "uv": [0, 13, 16, 16], "texture": "#side" },
+        "east":  { "uv": [0, 13, 16, 16], "texture": "#side" }
+      }
+    },
+    {
+      "name": "outer_north_rail",
+      "from": [0, 2.8, 0],
+      "to": [16, 4.0, 1.4],
+      "faces": {
+        "up":    { "uv": [0, 0, 16, 2], "texture": "#side" },
+        "north": { "uv": [0, 10, 16, 12], "texture": "#side" },
+        "south": { "uv": [0, 10, 16, 12], "texture": "#side" },
+        "west":  { "uv": [0, 10, 2, 12], "texture": "#side" },
+        "east":  { "uv": [14, 10, 16, 12], "texture": "#side" }
+      }
+    },
+    {
+      "name": "outer_west_rail",
+      "from": [0, 2.8, 1.4],
+      "to": [1.4, 4.0, 16],
+      "faces": {
+        "up":    { "uv": [0, 2, 2, 16], "texture": "#side" },
+        "north": { "uv": [0, 10, 2, 12], "texture": "#side" },
+        "south": { "uv": [0, 10, 2, 12], "texture": "#side" },
+        "west":  { "uv": [2, 10, 16, 12], "texture": "#side" },
+        "east":  { "uv": [2, 10, 16, 12], "texture": "#side" }
+      }
+    },
+    {
+      "name": "inner_apex_post",
+      "from": [14.6, 2.8, 14.6],
+      "to": [16, 4.0, 16],
+      "faces": {
+        "up":    { "uv": [14, 14, 16, 16], "texture": "#side" },
+        "north": { "uv": [14, 10, 16, 12], "texture": "#side" },
+        "south": { "uv": [14, 10, 16, 12], "texture": "#side" },
+        "west":  { "uv": [14, 10, 16, 12], "texture": "#side" },
+        "east":  { "uv": [14, 10, 16, 12], "texture": "#side" }
+      }
+    }
+  ]
+}
