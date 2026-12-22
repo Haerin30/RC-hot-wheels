@@ -3,12 +3,15 @@ package com.rchotwheels.client;
 import com.rchotwheels.entity.RcCarEntity;
 import com.rchotwheels.item.RcControllerItem;
 import com.rchotwheels.network.RcInputPayload;
+import com.rchotwheels.network.RcRecallPayload;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.Input;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -20,6 +23,8 @@ import net.neoforged.neoforge.client.event.ViewportEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
+
+import java.util.UUID;
 
 public final class RcClientController {
     private static @Nullable RcCarEntity activeCar = null;
@@ -107,6 +112,19 @@ public final class RcClientController {
         }
     }
 
+    private static @Nullable RcCarEntity findClientLinkedCar(ClientLevel level, ItemStack controller) {
+        UUID linked = RcControllerItem.getLinkedCarUuid(controller);
+        if (linked == null) {
+            return null;
+        }
+        for (Entity entity : level.entitiesForRendering()) {
+            if (entity instanceof RcCarEntity car && !car.isRemoved() && linked.equals(car.getUUID())) {
+                return car;
+            }
+        }
+        return null;
+    }
+
     @SubscribeEvent
     public static void onRightClickItem(PlayerInteractEvent.RightClickItem event) {
         if (!event.getLevel().isClientSide()) {
@@ -114,14 +132,14 @@ public final class RcClientController {
         }
         Minecraft mc = Minecraft.getInstance();
         Player player = event.getEntity();
-        if (player != mc.player || player.isShiftKeyDown()) {
+        if (player != mc.player || player.isShiftKeyDown() || !(mc.level instanceof ClientLevel clientLevel)) {
             return;
         }
         ItemStack stack = event.getItemStack();
         if (!(stack.getItem() instanceof RcControllerItem)) {
             return;
         }
-        RcCarEntity linked = RcControllerItem.findLinkedCar(event.getLevel(), player, stack);
+        RcCarEntity linked = findClientLinkedCar(clientLevel, stack);
         if (linked != null) {
             activeCar = linked;
             setRcCamera(mc, !rcCameraEnabled, true);
@@ -140,7 +158,7 @@ public final class RcClientController {
         if (controller.isEmpty()) {
             return;
         }
-        RcCarEntity car = RcControllerItem.findLinkedCar(mc.level, player, controller);
+        RcCarEntity car = findClientLinkedCar(mc.level, controller);
         if (car == null) {
             return;
         }
@@ -174,7 +192,19 @@ public final class RcClientController {
         }
 
         ItemStack controller = getHeldController(mc.player);
-        RcCarEntity linked = controller.isEmpty() ? null : RcControllerItem.findLinkedCar(mc.level, mc.player, controller);
+
+        // Allow recalling paired RC car with [R] even if it's currently far away!
+        if (!controller.isEmpty() && RcControllerItem.getLinkedCarUuid(controller) != null && mc.screen == null) {
+            while (ModKeyMappings.RECALL_RC_CAR.consumeClick()) {
+                PacketDistributor.sendToServer(new RcRecallPayload());
+            }
+        } else {
+            while (ModKeyMappings.RECALL_RC_CAR.consumeClick()) {
+                // Drain clicks when not holding a paired controller
+            }
+        }
+
+        RcCarEntity linked = controller.isEmpty() ? null : findClientLinkedCar(mc.level, controller);
 
         if (linked == null || linked.isRemoved() || mc.player.isDeadOrDying()) {
             if (lastControlledEntityId != -1) {

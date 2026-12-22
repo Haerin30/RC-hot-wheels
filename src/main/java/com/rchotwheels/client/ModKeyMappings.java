@@ -14,5 +14,12 @@ public final class ModKeyMappings {
             CATEGORY
     );
 
+    public static final KeyMapping RECALL_RC_CAR = new KeyMapping(
+            "key.rchotwheels.recall_car",
+            InputConstants.Type.KEYSYM,
+            GLFW.GLFW_KEY_R,
+            CATEGORY
+    );
+
     private ModKeyMappings() {}
 }

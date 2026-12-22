@@ -65,8 +65,15 @@ public final class RcHudOverlay {
             gui.fill(barX, barY, barX + fillW, barY + barH, boostColor);
         }
 
-        // Drift charge sub-bar / badge or control hint
-        if (car.isDrifting()) {
+        // Drift charge sub-bar / range warning / compact control hint
+        if (car.isAtRangeLimit()) {
+            String warn = "MAX RENDER RANGE! TURN BACK OR [R] RECALL";
+            gui.pose().pushPose();
+            gui.pose().translate(x + 7, y + 31, 0);
+            gui.pose().scale(0.74F, 0.74F, 1.0F);
+            gui.drawString(font, warn, 0, 0, 0xFFFF5555, true);
+            gui.pose().popPose();
+        } else if (car.isDrifting()) {
             float charge = Mth.clamp(car.getDriftCharge(), 0.0F, 1.0F);
             int driftColor = charge >= 0.95F ? 0xFF38BDF8 : (charge >= 0.55F ? 0xFFFFB703 : 0xFFE2E8F0);
             String driftLabel = charge >= 0.95F ? "MAX DRIFT!" : (charge >= 0.55F ? "DRIFT TURBO READY" : "DRIFTING...");
@@ -77,11 +84,10 @@ public final class RcHudOverlay {
             gui.fill(dBarX, dBarY, dBarX + 51, dBarY + 5, 0xFF232733);
             gui.fill(dBarX, dBarY, dBarX + Math.round(51 * charge), dBarY + 5, driftColor);
         } else {
-            String hint = "WASD Drive  SPACE Drift  SHIFT Boost  V Cam";
-            // Scale slightly so compact hint fits cleanly inside panel
+            String hint = "WASD Drive  SPC Drift  SHFT Boost  V Cam  R Recall";
             gui.pose().pushPose();
-            gui.pose().translate(x + 7, y + 31, 0);
-            gui.pose().scale(0.75F, 0.75F, 1.0F);
+            gui.pose().translate(x + 6, y + 31, 0);
+            gui.pose().scale(0.68F, 0.68F, 1.0F);
             gui.drawString(font, hint, 0, 0, 0xFFA0AEC0, false);
             gui.pose().popPose();
         }
