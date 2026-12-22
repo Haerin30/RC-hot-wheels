@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": { "model": "rchotwheels:block/race_podium" },
+    "facing=east":  { "model": "rchotwheels:block/race_podium", "y": 90 },
+    "facing=south": { "model": "rchotwheels:block/race_podium", "y": 180 },
+    "facing=west":  { "model": "rchotwheels:block/race_podium", "y": 270 }
+  }
+}

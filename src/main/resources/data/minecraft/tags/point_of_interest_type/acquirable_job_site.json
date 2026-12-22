@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "rchotwheels:rc_stall_poi"
+    "rchotwheels:rc_stall_poi",
+    "rchotwheels:race_podium_poi"
   ]
 }

@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ICI",
+    "PRP",
+    "PPP"
+  ],
+  "key": {
+    "I": { "item": "minecraft:iron_ingot" },
+    "C": { "item": "minecraft:clock" },
+    "P": { "tag": "minecraft:planks" },
+    "R": { "item": "minecraft:redstone" }
+  },
+  "result": {
+    "id": "rchotwheels:race_podium",
+    "count": 1
+  }
+}

@@ -15,6 +15,10 @@ Drive miniature RC Hot Wheels cars around your Minecraft 1.21.1 world with arcad
   - Cars traded from the **RC Hot Wheels Dealer** come **carded in real-life blister packs**!
   - **Display Mint-in-Box**: Right-click any wall to hang on a pegboard or right-click a shelf/table to stand on a mini easel—renders the collector card, a 3D miniature casting inside, and a translucent glossy plastic blister bubble.
   - **Unbox & Drive**: Hold Right-click in the air (or Sneak + Hold Right-click) to rip open the blister pack with a tearing/peeling animation, flying cardboard crumbs, and an elastic collector reveal!
+- **RC Race Organizer Villager & Live 3-Lap Grand Prix Events**:
+  - Craft a **Race Control Podium** (or use the one built automatically inside every Grand Prix & 101×101 Mega Circuit stadium!) to assign an **RC Race Organizer** villager.
+  - **Right-click the RC Race Organizer** to launch a live **3-Lap Grand Prix Race against 3 AI Rival RC Cars** — features starting grid alignment, F1 `3-2-1-GO!` countdown, checkpoint guide beacons, live position/lap/time telemetry, and **Emerald podium prizes (`12 / 6 / 3 / 1 Emeralds`)**!
+  - **Sneak + Right-click** the Organizer to open their race-supply trade menu (or cancel an active race).
 - **Live Villager Curved Grand Prix & 101×101 Mega Circuit Blueprints**:
   - **Grand Prix Arena Blueprint (`55×47`)**: Buy from the **RC Hot Wheels Dealer** (or craft) and right-click open ground — a nearby villager builds a curved 5-lane Grand Prix stadium live block-by-block with sweeping turns, an East S-curve chicane, West carousel bowl, Start/Finish arch, bleachers, orange booster express lane, stunt ramps, and a Pit Lane pavilion.
   - **World Championship Mega Blueprint (`101×101`)**: Massive 7-lane asymmetrical F1/Hot Wheels mega circuit with a Monza hairpin, East Triple-Apex S-curves, 35-block South Orange Track + 5 Turbo Boosters, South-West Spoon Curve, West Chicane, twin main grandstands, 14 floodlight towers, a Packed Ice drift pad, dual mega stunt jump lanes, and a Grand Pit Showroom (2× RC Stalls + 6× Glass Display Cases)!
@@ -63,7 +67,7 @@ Requires **Java 21** (automatically provisioned via Gradle toolchains if needed)
 ./gradlew build
 ```
 
-The compiled mod JAR will be output to `build/libs/rchotwheels-1.8.0.jar`.
+The compiled mod JAR will be output to `build/libs/rchotwheels-1.9.0.jar`.
 
 To test directly in a dev client:
 

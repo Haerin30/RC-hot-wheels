@@ -222,6 +222,24 @@ public class ArenaSiteBlockEntity extends BlockEntity {
             builder.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
         }
 
+        // Configure the newly built Race Control Podium with this arena's circuit data & spawn an RC Race Organizer!
+        BlockPos podiumPos = GrandPrixArenaLayout.toWorld(
+                this.worldPosition.below(),
+                this.arenaType.getPodiumLocalX(), 1, this.arenaType.getPodiumLocalZ(),
+                facing);
+        if (level.getBlockEntity(podiumPos) instanceof RacePodiumBlockEntity podiumBe) {
+            podiumBe.setArenaData(this.worldPosition.below(), facing, this.arenaType);
+        }
+        Villager organizer = EntityType.VILLAGER.create(level);
+        if (organizer != null) {
+            organizer.setVillagerData(organizer.getVillagerData().setProfession(ModVillagers.RACE_ORGANIZER.get()));
+            BlockPos orgPos = podiumPos.relative(GrandPrixArenaLayout.rotateDir(Direction.SOUTH, facing));
+            organizer.moveTo(orgPos.getX() + 0.5, orgPos.getY(), orgPos.getZ() + 0.5, facing.toYRot(), 0.0F);
+            level.addFreshEntity(organizer);
+            level.sendParticles(ParticleTypes.HAPPY_VILLAGER,
+                    organizer.getX(), organizer.getY() + 1.2, organizer.getZ(), 10, 0.35, 0.4, 0.35, 0.05);
+        }
+
         // Celebration fanfare & sparkles at the Start/Finish Archway!
         BlockPos archPos = GrandPrixArenaLayout.toWorld(
                 this.worldPosition.below(),

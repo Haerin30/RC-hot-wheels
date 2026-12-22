@@ -1,6 +1,7 @@
 package com.rchotwheels.event;
 
 import com.rchotwheels.block.ArenaSiteBlockEntity;
+import com.rchotwheels.block.RacePodiumBlock;
 import com.rchotwheels.block.RcStallBlock;
 import com.rchotwheels.registry.ModBlocks;
 import com.rchotwheels.registry.ModVillagers;
@@ -10,6 +11,7 @@ import net.minecraft.core.GlobalPos;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.WalkTarget;
 import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.npc.VillagerProfession;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -18,8 +20,8 @@ import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import java.util.Optional;
 
 /**
- * Keeps RC Hot Wheels Dealer villagers close to their claimed RC Hot Wheels Stall
- * so players can always find their trader easily!
+ * Keeps RC Hot Wheels Dealer villagers near their RC Stall and RC Race Organizer villagers
+ * near their Race Control Podium so players can always find them easily!
  */
 public final class ModVillagerBehavior {
     private static final double SOFT_LEASH_DISTANCE = 8.0;
@@ -36,10 +38,12 @@ public final class ModVillagerBehavior {
         if (level.isClientSide || villager.tickCount % 20 != 0 || villager.isRemoved()) {
             return;
         }
-        if (villager.getVillagerData().getProfession() != ModVillagers.RC_DEALER.get()) {
+        VillagerProfession prof = villager.getVillagerData().getProfession();
+        boolean isDealer = prof == ModVillagers.RC_DEALER.get();
+        boolean isOrganizer = prof == ModVillagers.RACE_ORGANIZER.get();
+        if (!isDealer && !isOrganizer) {
             return;
         }
-        // Let the villager roam the whole construction site freely while building an arena!
         if (villager.getTags().contains(ArenaSiteBlockEntity.BUILDING_TAG)) {
             return;
         }
@@ -54,23 +58,23 @@ public final class ModVillagerBehavior {
             return;
         }
 
-        BlockPos stallPos = jobSite.pos();
-        BlockState stallState = level.getBlockState(stallPos);
-        if (!stallState.is(ModBlocks.RC_STALL.get())) {
+        BlockPos sitePos = jobSite.pos();
+        BlockState siteState = level.getBlockState(sitePos);
+        boolean validSite = isDealer
+                ? siteState.is(ModBlocks.RC_STALL.get())
+                : siteState.is(ModBlocks.RACE_PODIUM.get());
+        if (!validSite) {
             return;
         }
 
-        double distSqr = villager.distanceToSqr(stallPos.getX() + 0.5, stallPos.getY(), stallPos.getZ() + 0.5);
+        double distSqr = villager.distanceToSqr(sitePos.getX() + 0.5, sitePos.getY(), sitePos.getZ() + 0.5);
 
-        // Allow sleeping in a nearby bed within 12 blocks of the stall
         if (villager.isSleeping() && distSqr <= 12.0 * 12.0) {
             return;
         }
 
-        // Compute the cozy spot right behind/beside the stall counter
-        BlockPos standPos = findSafeSpotNearStall(level, stallPos, stallState);
+        BlockPos standPos = findSafeSpotNearSite(level, sitePos, siteState);
 
-        // If somehow pushed far away (>20 blocks), safely bring the dealer back to their stall
         if (distSqr > HARD_RETURN_DISTANCE * HARD_RETURN_DISTANCE) {
             villager.getNavigation().stop();
             villager.teleportTo(standPos.getX() + 0.5, standPos.getY(), standPos.getZ() + 0.5);
@@ -78,18 +82,19 @@ public final class ModVillagerBehavior {
             return;
         }
 
-        // If wandering >8 blocks away, steer the dealer right back to their RC Stall
         if (distSqr > SOFT_LEASH_DISTANCE * SOFT_LEASH_DISTANCE) {
             villager.getBrain().setMemory(MemoryModuleType.WALK_TARGET, new WalkTarget(standPos, 0.65F, 1));
             villager.getNavigation().moveTo(standPos.getX() + 0.5, standPos.getY(), standPos.getZ() + 0.5, 0.65);
         }
     }
 
-    private static BlockPos findSafeSpotNearStall(Level level, BlockPos stallPos, BlockState stallState) {
-        // Prefer standing behind the stall (opposite its front facing), then other adjacent sides
-        Direction front = stallState.hasProperty(RcStallBlock.FACING)
-                ? stallState.getValue(RcStallBlock.FACING)
-                : Direction.NORTH;
+    private static BlockPos findSafeSpotNearSite(Level level, BlockPos sitePos, BlockState siteState) {
+        Direction front = Direction.NORTH;
+        if (siteState.hasProperty(RcStallBlock.FACING)) {
+            front = siteState.getValue(RcStallBlock.FACING);
+        } else if (siteState.hasProperty(RacePodiumBlock.FACING)) {
+            front = siteState.getValue(RacePodiumBlock.FACING);
+        }
         Direction[] order = new Direction[]{
                 front.getOpposite(),
                 front.getClockWise(),
@@ -98,12 +103,12 @@ public final class ModVillagerBehavior {
         };
 
         for (Direction dir : order) {
-            BlockPos candidate = stallPos.relative(dir);
+            BlockPos candidate = sitePos.relative(dir);
             if (isStandable(level, candidate)) {
                 return candidate;
             }
         }
-        return stallPos.above();
+        return sitePos.above();
     }
 
     private static boolean isStandable(Level level, BlockPos pos) {

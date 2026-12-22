@@ -25,6 +25,15 @@ public final class ModVillagers {
             )
     );
 
+    public static final DeferredHolder<PoiType, PoiType> RACE_PODIUM_POI = POI_TYPES.register(
+            "race_podium_poi",
+            () -> new PoiType(
+                    ImmutableSet.copyOf(ModBlocks.RACE_PODIUM.get().getStateDefinition().getPossibleStates()),
+                    1,
+                    1
+            )
+    );
+
     public static final DeferredHolder<VillagerProfession, VillagerProfession> RC_DEALER = VILLAGER_PROFESSIONS.register(
             "rc_dealer",
             () -> new VillagerProfession(
@@ -34,6 +43,18 @@ public final class ModVillagers {
                     ImmutableSet.of(),
                     ImmutableSet.of(),
                     SoundEvents.VILLAGER_WORK_TOOLSMITH
+            )
+    );
+
+    public static final DeferredHolder<VillagerProfession, VillagerProfession> RACE_ORGANIZER = VILLAGER_PROFESSIONS.register(
+            "race_organizer",
+            () -> new VillagerProfession(
+                    "race_organizer",
+                    holder -> holder.value() == RACE_PODIUM_POI.get(),
+                    holder -> holder.value() == RACE_PODIUM_POI.get(),
+                    ImmutableSet.of(),
+                    ImmutableSet.of(),
+                    SoundEvents.VILLAGER_WORK_CARTOGRAPHER
             )
     );
 

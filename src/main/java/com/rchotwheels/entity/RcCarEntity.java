@@ -73,6 +73,8 @@ public class RcCarEntity extends Entity {
     private boolean inputBoosting = false;
     private int inputTimeoutTicks = 0;
     private @Nullable UUID activeDriverUuid = null;
+    private boolean aiRacer = false;
+    private boolean raceFrozen = false;
     private int chunkTicketGraceTicks = 0;
     private final Set<ChunkPos> forcedChunks = new HashSet<>();
     private @Nullable ChunkPos lastForcedCenter = null;
@@ -138,6 +140,52 @@ public class RcCarEntity extends Entity {
 
     public boolean isAtRangeLimit() {
         return this.entityData.get(DATA_AT_RANGE_LIMIT);
+    }
+
+    public boolean isAiRacer() {
+        return this.aiRacer;
+    }
+
+    public void setAiRacer(boolean aiRacer) {
+        this.aiRacer = aiRacer;
+    }
+
+    public void setRaceFrozen(boolean frozen) {
+        this.raceFrozen = frozen;
+        if (frozen) {
+            this.forwardSpeed = 0.0F;
+            this.lateralVelocity = 0.0F;
+            this.driftAngle = 0.0F;
+            this.driftCharge = 0.0F;
+            this.miniTurboTicks = 0;
+            this.setDeltaMovement(Vec3.ZERO);
+        }
+    }
+
+    public void placeOnStartingGrid(Vec3 pos, float yaw) {
+        this.forwardSpeed = 0.0F;
+        this.lateralVelocity = 0.0F;
+        this.driftAngle = 0.0F;
+        this.driftCharge = 0.0F;
+        this.miniTurboTicks = 0;
+        this.boostEnergy = MAX_BOOST_ENERGY;
+        this.entityData.set(DATA_BOOST_ENERGY, MAX_BOOST_ENERGY);
+        this.entityData.set(DATA_AT_RANGE_LIMIT, false);
+        clearDriverInput();
+        this.setDeltaMovement(Vec3.ZERO);
+        this.moveTo(pos.x, pos.y, pos.z, yaw, 0.0F);
+        if (this.level() instanceof ServerLevel sl) {
+            updateChunkTickets(sl, true);
+        }
+    }
+
+    public void applyAiInput(float throttle, float steer, boolean drifting, boolean boosting) {
+        this.inputThrottle = Mth.clamp(throttle, -1.0F, 1.0F);
+        this.inputSteer = Mth.clamp(steer, -1.0F, 1.0F);
+        this.inputDrifting = drifting;
+        this.inputBoosting = boosting;
+        this.inputTimeoutTicks = 6;
+        this.chunkTicketGraceTicks = 40;
     }
 
     public void applyDriverInput(ServerPlayer driver, float throttle, float steer, boolean drifting, boolean boosting) {
@@ -226,6 +274,9 @@ public class RcCarEntity extends Entity {
 
     @Override
     public InteractionResult interact(Player player, InteractionHand hand) {
+        if (this.aiRacer) {
+            return InteractionResult.PASS;
+        }
         ItemStack stack = player.getItemInHand(hand);
 
         if (stack.getItem() instanceof RcControllerItem) {
@@ -247,7 +298,7 @@ public class RcCarEntity extends Entity {
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
-        if (this.isInvulnerableTo(source) || this.level().isClientSide || this.isRemoved()) {
+        if (this.aiRacer || this.isInvulnerableTo(source) || this.level().isClientSide || this.isRemoved()) {
             return false;
         }
         if (source.getEntity() instanceof Player player) {
@@ -311,6 +362,19 @@ public class RcCarEntity extends Entity {
                 this.inputDrifting = false;
                 this.inputBoosting = false;
             }
+        }
+
+        // Hold cars cleanly on the starting grid during a 3-2-1 race countdown!
+        if (this.raceFrozen) {
+            this.forwardSpeed = 0.0F;
+            this.lateralVelocity = 0.0F;
+            this.driftAngle = 0.0F;
+            this.setDeltaMovement(0.0, this.onGround() ? 0.0 : Math.max(this.getDeltaMovement().y - 0.075, -0.5), 0.0);
+            this.move(MoverType.SELF, this.getDeltaMovement());
+            this.entityData.set(DATA_SPEED, 0.0F);
+            this.entityData.set(DATA_DRIFTING, false);
+            this.entityData.set(DATA_BOOSTING, false);
+            return;
         }
 
         boolean inWater = this.isInWater();

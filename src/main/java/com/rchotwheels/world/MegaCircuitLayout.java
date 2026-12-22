@@ -2,6 +2,7 @@ package com.rchotwheels.world;
 
 import com.rchotwheels.block.AsphaltRoadBlock;
 import com.rchotwheels.block.HotWheelsTrackBlock;
+import com.rchotwheels.block.RacePodiumBlock;
 import com.rchotwheels.block.RcGlassCaseBlock;
 import com.rchotwheels.block.RcStallBlock;
 import com.rchotwheels.block.RoadShape;
@@ -327,6 +328,10 @@ public final class MegaCircuitLayout {
         landmarks.add(new GrandPrixArenaLayout.Placement(
                 GrandPrixArenaLayout.toWorld(centerGround, 2, 1, -21, facing),
                 ModBlocks.RC_STALL.get().defaultBlockState().setValue(RcStallBlock.FACING, pitFront), false));
+        // Built-in Race Control Podium right beside the Start/Finish straight!
+        landmarks.add(new GrandPrixArenaLayout.Placement(
+                GrandPrixArenaLayout.toWorld(centerGround, 2, 1, -30, facing),
+                ModBlocks.RACE_PODIUM.get().defaultBlockState().setValue(RacePodiumBlock.FACING, pitFront), false));
 
         for (int gxPos : new int[]{-8, -6, -4, 4, 6, 8}) {
             landmarks.add(new GrandPrixArenaLayout.Placement(

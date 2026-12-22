@@ -2,6 +2,7 @@ package com.rchotwheels.world;
 
 import com.rchotwheels.block.AsphaltRoadBlock;
 import com.rchotwheels.block.HotWheelsTrackBlock;
+import com.rchotwheels.block.RacePodiumBlock;
 import com.rchotwheels.block.RcGlassCaseBlock;
 import com.rchotwheels.block.RcStallBlock;
 import com.rchotwheels.block.RoadShape;
@@ -294,6 +295,12 @@ public final class GrandPrixArenaLayout {
         landmarks.add(new Placement(
                 toWorld(centerGround, 0, 1, -7, facing),
                 ModBlocks.RC_GLASS_CASE.get().defaultBlockState().setValue(RcGlassCaseBlock.FACING, pitFront),
+                false
+        ));
+        // Built-in Race Control Podium right beside the Start/Finish Pit Lane!
+        landmarks.add(new Placement(
+                toWorld(centerGround, 1, 1, -11, facing),
+                ModBlocks.RACE_PODIUM.get().defaultBlockState().setValue(RacePodiumBlock.FACING, pitFront),
                 false
         ));
         for (int y = 1; y <= 3; y++) {
