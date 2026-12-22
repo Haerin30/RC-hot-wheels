@@ -90,8 +90,8 @@
   "message.rchotwheels.no_car_found": "No RC Hot Wheels Car found nearby to pair.",
   "message.rchotwheels.camera_on": "RC Follow Camera: ON",
   "message.rchotwheels.camera_off": "RC Follow Camera: OFF",
-  "message.rchotwheels.control_on": "RC Control: ACTIVE (Right-Click to Stop | V for Camera)",
-  "message.rchotwheels.control_on_military": "RC Armor Control: ACTIVE (Mouse Aim Turret | SPACE/L-Click Fire | V Camera)",
+  "message.rchotwheels.control_on": "RC Control: ACTIVE (Right-Click to Exit)",
+  "message.rchotwheels.control_on_military": "RC Armor Control: ACTIVE (Mouse Aim Turret | SPACE/L-Click Fire | Right-Click Exit)",
   "message.rchotwheels.control_off": "RC Control: STOPPED (You can walk normally)",
   "message.rchotwheels.recalled": "Recalled your RC Hot Wheels Car!",
   "message.rchotwheels.recall_missing": "Linked RC Car is in another dimension or unloaded.",
@@ -203,5 +203,5 @@
   "tooltip.rchotwheels.controller.unpaired": "Status: Unpaired (Right-click a car/tank to pair)",
   "tooltip.rchotwheels.controller.controls_drive": "Right-Click: Start/Stop Control | WASD: Drive | Mouse: Aim Tank Turret",
   "tooltip.rchotwheels.controller.controls_drift_boost": "SPACE: Drift (Cars) / Fire (Tanks) | SHIFT: Boost",
-  "tooltip.rchotwheels.controller.controls_camera": "V: Toggle RC Follow Camera | R: Recall Vehicle"
+  "tooltip.rchotwheels.controller.controls_camera": "Right-Click: Enter/Exit RC Camera | R: Recall Vehicle"
 }

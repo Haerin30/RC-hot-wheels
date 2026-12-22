@@ -269,9 +269,8 @@ public final class RcClientController {
             return;
         }
 
-        // During an active event, Right-Click toggles Follow Camera rather than dropping control mid-race/battle
+        // During an active event, keep control and RC camera locked cleanly until the event ends
         if (eventControlledEntityId != -1 && rcControlActive) {
-            setRcCamera(mc, !rcCameraEnabled, true);
             return;
         }
 
@@ -280,11 +279,11 @@ public final class RcClientController {
             return;
         }
 
-        // Using (Right-Clicking) the paired controller starts/stops RC Control!
+        // Using (Right-Clicking) the paired controller starts/stops RC Control AND puts the camera in the RC!
         if (rcControlActive) {
             stopControl(mc, true);
         } else {
-            engageControlOn(mc, linked, false, true);
+            engageControlOn(mc, linked, true, true);
         }
     }
 
@@ -369,28 +368,21 @@ public final class RcClientController {
 
         Entity controlled = getActiveVehicle();
         if (controlled == null || controlled.isRemoved() || mc.player.isDeadOrDying()) {
-            while (ModKeyMappings.TOGGLE_RC_CAMERA.consumeClick()) {
-                // Drain camera key clicks when not actively controlling
-            }
             if (rcControlActive) {
                 stopControl(mc, false);
             }
             return;
         }
 
-        // Handle toggle camera keybind (V) while actively controlling
-        while (ModKeyMappings.TOGGLE_RC_CAMERA.consumeClick()) {
-            setRcCamera(mc, !rcCameraEnabled, true);
+        // Always keep the camera in the RC vehicle while controlling (no free-cam mode!)
+        if (!rcCameraEnabled) {
+            setRcCamera(mc, true, false);
         }
-
-        // Keep chase camera locked if user switched camera perspective externally
-        if (rcCameraEnabled) {
-            if (mc.getCameraEntity() != controlled) {
-                mc.setCameraEntity(controlled);
-            }
-            if (mc.options.getCameraType() != CameraType.THIRD_PERSON_BACK) {
-                mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
-            }
+        if (mc.getCameraEntity() != controlled) {
+            mc.setCameraEntity(controlled);
+        }
+        if (mc.options.getCameraType() != CameraType.THIRD_PERSON_BACK) {
+            mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
         }
 
         // Send control & independent turret yaw packet to server
