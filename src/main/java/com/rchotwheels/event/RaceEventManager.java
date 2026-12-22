@@ -5,6 +5,8 @@ import com.rchotwheels.entity.CarVariant;
 import com.rchotwheels.entity.RcCarEntity;
 import com.rchotwheels.item.RcControllerItem;
 import com.rchotwheels.network.RaceHudPayload;
+import com.rchotwheels.network.RaceLobbyActionPayload;
+import com.rchotwheels.network.RaceLobbySyncPayload;
 import com.rchotwheels.registry.ModEntities;
 import com.rchotwheels.registry.ModItems;
 import com.rchotwheels.registry.ModVillagers;
@@ -44,42 +46,89 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Manages live 3-Lap Grand Prix Race Events triggered by right-clicking an RC Race Organizer villager!
- * Features starting grid alignment, 3-2-1-GO countdown, 3 competitive AI rival RC cars,
- * checkpoint guide particles, live race position telemetry, and Emerald podium payouts!
+ * Manages Race Setup Popups, Multiplayer Race Lobbies, and Live Multi-Player / AI Grand Prix Races
+ * triggered via an RC Race Organizer villager!
+ * Features selectable modes (Grand Prix vs AI, Multiplayer PvP, Solo Time Trial), 1-10 lap selection,
+ * live multiplayer lobby sync, 3-2-1-GO countdown, 5-second arena-wide fireworks, personalized racing HUDs,
+ * and Emerald + 3D Trophy (Bronze / Gold / Diamond) podium payouts!
  */
 public final class RaceEventManager {
-    private static final int TOTAL_LAPS = 3;
+    public static final int MIN_LAPS = 1;
+    public static final int MAX_LAPS = 10;
+    public static final int DEFAULT_LAPS = 3;
+    public static final int MAX_LOBBY_PLAYERS = 8;
+
     private static final int COUNTDOWN_TICKS = 60; // 3 seconds
-    private static final int MAX_RACE_TICKS = 20 * 180; // 3-minute safety timeout
+    private static final int POST_FINISH_GRACE_TICKS = 20 * 20; // 20s window for other human racers to finish
+    private static final int LOBBY_IDLE_TIMEOUT_TICKS = 20 * 300; // 5 minutes idle timeout
+
+    private static final class LobbyMember {
+        final UUID playerUuid;
+        String playerName;
+        boolean ready;
+
+        LobbyMember(UUID playerUuid, String playerName, boolean ready) {
+            this.playerUuid = playerUuid;
+            this.playerName = playerName;
+            this.ready = ready;
+        }
+    }
+
+    private static final class RaceLobby {
+        final ServerLevel level;
+        final UUID organizerUuid;
+        final String arenaName;
+        UUID hostUuid;
+        RaceMode mode = RaceMode.GRAND_PRIX;
+        int laps = DEFAULT_LAPS;
+        final LinkedHashMap<UUID, LobbyMember> members = new LinkedHashMap<>();
+        final Set<UUID> viewers = new HashSet<>();
+        int idleTicks = 0;
+
+        RaceLobby(ServerLevel level, UUID organizerUuid, String arenaName, UUID hostUuid) {
+            this.level = level;
+            this.organizerUuid = organizerUuid;
+            this.arenaName = arenaName;
+            this.hostUuid = hostUuid;
+        }
+    }
 
     private static final class RacerState {
+        final @Nullable UUID playerUuid; // null for AI rival cars
         final UUID carUuid;
         final String displayName;
         final CarVariant variant;
-        final boolean isPlayer;
         final float aiSkill;
         final float laneOffset;
         int lap = 1;
         int nextWaypoint = 1;
         boolean finished = false;
+        boolean rewarded = false;
         int finishTick = Integer.MAX_VALUE;
+        int finalRank = 0;
 
-        RacerState(UUID carUuid, String displayName, CarVariant variant, boolean isPlayer, float aiSkill, float laneOffset) {
+        RacerState(@Nullable UUID playerUuid, UUID carUuid, String displayName, CarVariant variant, float aiSkill, float laneOffset) {
+            this.playerUuid = playerUuid;
             this.carUuid = carUuid;
             this.displayName = displayName;
             this.variant = variant;
-            this.isPlayer = isPlayer;
             this.aiSkill = aiSkill;
             this.laneOffset = laneOffset;
+        }
+
+        boolean isHuman() {
+            return this.playerUuid != null;
         }
 
         double progressScore(Vec3 carPos, List<Vec3> waypoints) {
@@ -92,35 +141,63 @@ public final class RaceEventManager {
             return (this.lap * 10_000.0) + (completedWaypoints * 200.0) - dist;
         }
 
-        int computeCompletionPercent(int totalWaypoints) {
+        int computeCompletionPercent(int totalWaypoints, int totalLaps) {
             if (this.finished) {
                 return 100;
             }
             int wpInLap = (this.nextWaypoint == 0) ? totalWaypoints : Math.max(0, this.nextWaypoint - 1);
-            int totalSteps = TOTAL_LAPS * totalWaypoints;
+            int totalSteps = Math.max(1, totalLaps * totalWaypoints);
             int doneSteps = (this.lap - 1) * totalWaypoints + wpInLap;
-            return Mth.clamp((int) Math.round((doneSteps * 100.0) / Math.max(1, totalSteps)), 0, 99);
+            return Mth.clamp((int) Math.round((doneSteps * 100.0) / totalSteps), 0, 99);
         }
     }
 
     private static final class ActiveRace {
         final ServerLevel level;
-        final UUID playerUuid;
+        final UUID organizerUuid;
+        final UUID hostUuid;
+        final RaceMode mode;
+        final int totalLaps;
+        final int maxRaceTicks;
         final List<Vec3> waypoints;
         final double checkpointRadius;
-        final RacerState playerRacer;
         final List<RacerState> allRacers;
         int countdownTicks = COUNTDOWN_TICKS;
         int elapsedRaceTicks = 0;
+        int finishedHumanCount = 0;
+        int postFinishTicksRemaining = -1;
+        boolean grandFinaleTriggered = false;
 
-        ActiveRace(ServerLevel level, UUID playerUuid, List<Vec3> waypoints, double checkpointRadius,
-                   RacerState playerRacer, List<RacerState> allRacers) {
+        ActiveRace(ServerLevel level, UUID organizerUuid, UUID hostUuid, RaceMode mode, int totalLaps,
+                   List<Vec3> waypoints, double checkpointRadius, List<RacerState> allRacers) {
             this.level = level;
-            this.playerUuid = playerUuid;
+            this.organizerUuid = organizerUuid;
+            this.hostUuid = hostUuid;
+            this.mode = mode;
+            this.totalLaps = totalLaps;
+            this.maxRaceTicks = 20 * (60 * totalLaps + 60);
             this.waypoints = waypoints;
             this.checkpointRadius = checkpointRadius;
-            this.playerRacer = playerRacer;
             this.allRacers = allRacers;
+        }
+
+        List<RacerState> humanRacers() {
+            List<RacerState> humans = new ArrayList<>();
+            for (RacerState r : allRacers) {
+                if (r.isHuman()) {
+                    humans.add(r);
+                }
+            }
+            return humans;
+        }
+
+        @Nullable RacerState findHuman(UUID playerUuid) {
+            for (RacerState r : allRacers) {
+                if (playerUuid.equals(r.playerUuid)) {
+                    return r;
+                }
+            }
+            return null;
         }
     }
 
@@ -138,7 +215,8 @@ public final class RaceEventManager {
         }
     }
 
-    private static final Map<UUID, ActiveRace> ACTIVE_RACES = new ConcurrentHashMap<>();
+    private static final Map<UUID, RaceLobby> LOBBIES_BY_ORGANIZER = new ConcurrentHashMap<>();
+    private static final Map<UUID, ActiveRace> ACTIVE_RACES_BY_ORGANIZER = new ConcurrentHashMap<>();
     private static final List<FireworkShow> ACTIVE_FIREWORK_SHOWS = new ArrayList<>();
 
     private RaceEventManager() {}
@@ -158,23 +236,32 @@ public final class RaceEventManager {
             return;
         }
 
-        ActiveRace existing = ACTIVE_RACES.get(player.getUUID());
+        UUID organizerUuid = villager.getUUID();
+        ActiveRace playerRace = findActiveRaceForPlayer(player.getUUID());
+        ActiveRace organizerRace = ACTIVE_RACES_BY_ORGANIZER.get(organizerUuid);
 
-        // Sneak + Right-Click: Cancel active race, OR open Race Organizer trade menu if idle!
+        // Sneak + Right-Click: Cancel active race / hosted lobby, OR open Race Organizer trade menu if idle!
         if (player.isShiftKeyDown()) {
-            if (existing != null) {
-                cancelRace(player, existing, true);
+            if (playerRace != null && (player.getUUID().equals(playerRace.hostUuid) || playerRace.humanRacers().size() <= 1)) {
+                cancelRace(playerRace, true);
+                event.setCanceled(true);
+                event.setCancellationResult(InteractionResult.SUCCESS);
+                return;
+            }
+            RaceLobby hostedLobby = LOBBIES_BY_ORGANIZER.get(organizerUuid);
+            if (hostedLobby != null && player.getUUID().equals(hostedLobby.hostUuid)) {
+                closeLobby(hostedLobby, Component.translatable("message.rchotwheels.lobby_cancelled").withStyle(ChatFormatting.GRAY));
                 event.setCanceled(true);
                 event.setCancellationResult(InteractionResult.SUCCESS);
             }
             return;
         }
 
-        // Normal Right-Click: Start a live 3-Lap Grand Prix Race!
+        // Normal Right-Click: Open the Race Setup & Multiplayer Lobby popup!
         event.setCanceled(true);
         event.setCancellationResult(InteractionResult.SUCCESS);
 
-        if (existing != null) {
+        if (playerRace != null || organizerRace != null) {
             player.displayClientMessage(
                     Component.translatable("message.rchotwheels.race_already_active").withStyle(ChatFormatting.YELLOW),
                     true
@@ -182,24 +269,214 @@ public final class RaceEventManager {
             return;
         }
 
-        startRace(player, villager);
+        openOrJoinLobbyPopup(player, villager);
     }
 
-    private static void startRace(ServerPlayer player, Villager organizer) {
+    private static void openOrJoinLobbyPopup(ServerPlayer player, Villager organizer) {
         ServerLevel level = player.serverLevel();
+        UUID organizerUuid = organizer.getUUID();
+        RaceLobby lobby = LOBBIES_BY_ORGANIZER.get(organizerUuid);
 
-        // 1. Find the player's RC Car (via held/inventory paired controller, or nearest owned car)
-        RcCarEntity playerCar = findPlayerCar(level, player);
-        if (playerCar == null) {
-            player.displayClientMessage(
-                    Component.translatable("message.rchotwheels.race_no_car").withStyle(ChatFormatting.RED),
-                    true
-            );
+        if (lobby == null) {
+            // Remove player from any previous lobby they were in at a different organizer
+            removePlayerFromOtherLobbies(player.getUUID(), organizerUuid);
+
+            String arenaName = resolveArenaDisplayName(level, organizer);
+            lobby = new RaceLobby(level, organizerUuid, arenaName, player.getUUID());
+            boolean hostHasCar = findPlayerCar(level, player) != null;
+            lobby.members.put(player.getUUID(), new LobbyMember(player.getUUID(), player.getGameProfile().getName(), hostHasCar));
+            lobby.viewers.add(player.getUUID());
+            LOBBIES_BY_ORGANIZER.put(organizerUuid, lobby);
+
+            level.playSound(null, organizer.blockPosition(), SoundEvents.VILLAGER_YES, SoundSource.NEUTRAL, 0.9F, 1.1F);
+
+            // Announce to nearby multiplayer friends so they know they can right-click the Organizer to join!
+            Component announce = Component.translatable(
+                    "message.rchotwheels.lobby_opened_broadcast",
+                    player.getGameProfile().getName(),
+                    arenaName
+            ).withStyle(ChatFormatting.GOLD);
+            for (ServerPlayer nearby : level.getPlayers(p -> !p.getUUID().equals(player.getUUID())
+                    && p.distanceToSqr(organizer) <= 72.0 * 72.0)) {
+                nearby.sendSystemMessage(announce);
+            }
+            syncLobbyToAllViewers(lobby, "");
+        } else {
+            lobby.idleTicks = 0;
+            lobby.viewers.add(player.getUUID());
+            // Refresh member display name & auto-ready check for existing members
+            LobbyMember existing = lobby.members.get(player.getUUID());
+            if (existing != null) {
+                existing.playerName = player.getGameProfile().getName();
+                if (findPlayerCar(level, player) == null) {
+                    existing.ready = false;
+                }
+            }
+            level.playSound(null, organizer.blockPosition(), SoundEvents.UI_BUTTON_CLICK.value(), SoundSource.PLAYERS, 0.5F, 1.15F);
+            syncLobbyToPlayer(lobby, player, "");
+        }
+    }
+
+    public static void handleLobbyAction(ServerPlayer player, UUID organizerUuid, int actionId) {
+        RaceLobby lobby = LOBBIES_BY_ORGANIZER.get(organizerUuid);
+        if (lobby == null) {
+            PacketDistributor.sendToPlayer(player, RaceLobbySyncPayload.closed(organizerUuid));
+            return;
+        }
+        lobby.idleTicks = 0;
+        UUID pid = player.getUUID();
+        boolean isHost = pid.equals(lobby.hostUuid);
+
+        switch (actionId) {
+            case RaceLobbyActionPayload.ACTION_CLOSE_VIEW -> {
+                lobby.viewers.remove(pid);
+            }
+            case RaceLobbyActionPayload.ACTION_JOIN -> {
+                if (findActiveRaceForPlayer(pid) != null) {
+                    syncLobbyToPlayer(lobby, player, "You are already in an active race!");
+                    return;
+                }
+                if (lobby.members.containsKey(pid)) {
+                    syncLobbyToPlayer(lobby, player, "");
+                    return;
+                }
+                if (lobby.members.size() >= MAX_LOBBY_PLAYERS) {
+                    syncLobbyToPlayer(lobby, player, "Lobby is full (8/8 racers)!");
+                    return;
+                }
+                removePlayerFromOtherLobbies(pid, organizerUuid);
+                boolean hasCar = findPlayerCar(lobby.level, player) != null;
+                lobby.members.put(pid, new LobbyMember(pid, player.getGameProfile().getName(), hasCar));
+                lobby.viewers.add(pid);
+                lobby.level.playSound(null, player.blockPosition(), SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.7F, 1.3F);
+                String hint = hasCar ? "" : "Place & pair an RC Car before racing!";
+                syncLobbyToAllViewers(lobby, "");
+                if (!hint.isEmpty()) {
+                    syncLobbyToPlayer(lobby, player, hint);
+                }
+            }
+            case RaceLobbyActionPayload.ACTION_LEAVE -> {
+                lobby.members.remove(pid);
+                lobby.viewers.remove(pid);
+                PacketDistributor.sendToPlayer(player, RaceLobbySyncPayload.closed(organizerUuid));
+                if (lobby.members.isEmpty()) {
+                    closeLobby(lobby, null);
+                } else {
+                    if (isHost) {
+                        // Promote next player in roster to host
+                        lobby.hostUuid = lobby.members.keySet().iterator().next();
+                    }
+                    syncLobbyToAllViewers(lobby, "");
+                }
+            }
+            case RaceLobbyActionPayload.ACTION_TOGGLE_READY -> {
+                LobbyMember member = lobby.members.get(pid);
+                if (member == null) {
+                    return;
+                }
+                boolean hasCar = findPlayerCar(lobby.level, player) != null;
+                if (!member.ready && !hasCar) {
+                    syncLobbyToPlayer(lobby, player, "Place & pair an RC Car first!");
+                    return;
+                }
+                member.ready = !member.ready;
+                lobby.level.playSound(null, player.blockPosition(), SoundEvents.NOTE_BLOCK_PLING.value(),
+                        SoundSource.PLAYERS, 0.55F, member.ready ? 1.4F : 0.85F);
+                syncLobbyToAllViewers(lobby, "");
+            }
+            case RaceLobbyActionPayload.ACTION_MODE_NEXT -> {
+                if (!isHost) return;
+                lobby.mode = lobby.mode.next();
+                syncLobbyToAllViewers(lobby, "");
+            }
+            case RaceLobbyActionPayload.ACTION_MODE_PREV -> {
+                if (!isHost) return;
+                lobby.mode = lobby.mode.prev();
+                syncLobbyToAllViewers(lobby, "");
+            }
+            case RaceLobbyActionPayload.ACTION_LAPS_INC -> {
+                if (!isHost) return;
+                lobby.laps = Mth.clamp(lobby.laps + 1, MIN_LAPS, MAX_LAPS);
+                syncLobbyToAllViewers(lobby, "");
+            }
+            case RaceLobbyActionPayload.ACTION_LAPS_DEC -> {
+                if (!isHost) return;
+                lobby.laps = Mth.clamp(lobby.laps - 1, MIN_LAPS, MAX_LAPS);
+                syncLobbyToAllViewers(lobby, "");
+            }
+            case RaceLobbyActionPayload.ACTION_CANCEL_LOBBY -> {
+                if (!isHost) return;
+                closeLobby(lobby, Component.translatable("message.rchotwheels.lobby_cancelled").withStyle(ChatFormatting.GRAY));
+            }
+            case RaceLobbyActionPayload.ACTION_START_RACE -> {
+                if (!isHost) return;
+                tryStartRaceFromLobby(lobby, player);
+            }
+            default -> {}
+        }
+    }
+
+    private static void tryStartRaceFromLobby(RaceLobby lobby, ServerPlayer host) {
+        ServerLevel level = lobby.level;
+        Entity orgEntity = level.getEntity(lobby.organizerUuid);
+        if (!(orgEntity instanceof Villager organizer) || organizer.isRemoved()) {
+            closeLobby(lobby, Component.literal("Race Organizer is no longer available.").withStyle(ChatFormatting.RED));
+            return;
+        }
+        if (ACTIVE_RACES_BY_ORGANIZER.containsKey(lobby.organizerUuid)) {
+            syncLobbyToPlayer(lobby, host, "A race is already running in this arena!");
+            return;
+        }
+
+        // Gather eligible human racers with distinct RC Cars
+        record EntryPair(ServerPlayer player, RcCarEntity car) {}
+        List<EntryPair> entries = new ArrayList<>();
+        Set<UUID> claimedCars = new HashSet<>();
+
+        for (LobbyMember m : lobby.members.values()) {
+            if (lobby.mode.isSoloOnly() && !m.playerUuid.equals(lobby.hostUuid)) {
+                continue;
+            }
+            Entity pe = level.getEntity(m.playerUuid);
+            if (!(pe instanceof ServerPlayer sp) || sp.isRemoved()) {
+                continue;
+            }
+            RcCarEntity car = findPlayerCar(level, sp, claimedCars);
+            if (car == null) {
+                if (m.playerUuid.equals(lobby.hostUuid)) {
+                    syncLobbyToPlayer(lobby, host, "Place & pair your RC Car first!");
+                    level.playSound(null, organizer.blockPosition(), SoundEvents.VILLAGER_NO, SoundSource.NEUTRAL, 0.9F, 1.0F);
+                    return;
+                }
+                continue;
+            }
+            if (!m.playerUuid.equals(lobby.hostUuid) && !m.ready) {
+                syncLobbyToPlayer(lobby, host, "Waiting for " + sp.getGameProfile().getName() + " to click Ready!");
+                return;
+            }
+            claimedCars.add(car.getUUID());
+            entries.add(new EntryPair(sp, car));
+        }
+
+        if (entries.size() < lobby.mode.getMinPlayers()) {
+            String msg = (lobby.mode == RaceMode.MULTIPLAYER_VERSUS)
+                    ? "Multiplayer PvP needs at least 2 players with RC Cars!"
+                    : "Need at least 1 player with an RC Car to start!";
+            syncLobbyToPlayer(lobby, host, msg);
             level.playSound(null, organizer.blockPosition(), SoundEvents.VILLAGER_NO, SoundSource.NEUTRAL, 0.9F, 1.0F);
             return;
         }
 
-        // 2. Resolve the Arena's Race Control Podium & exact curved spline waypoints
+        // Close lobby screen for every viewer and launch!
+        LOBBIES_BY_ORGANIZER.remove(lobby.organizerUuid);
+        for (UUID viewerId : lobby.viewers) {
+            Entity ve = level.getEntity(viewerId);
+            if (ve instanceof ServerPlayer vp) {
+                PacketDistributor.sendToPlayer(vp, RaceLobbySyncPayload.closed(lobby.organizerUuid));
+            }
+        }
+
+        // Resolve arena circuit waypoints
         RacePodiumBlockEntity podium = findNearbyPodium(level, organizer);
         List<Vec3> waypoints;
         double checkpointRadius;
@@ -208,7 +485,6 @@ public final class RaceEventManager {
             waypoints = type.getRaceWaypoints(podium.getArenaCenter(), podium.getArenaFacing());
             checkpointRadius = (type == ArenaType.MEGA_CIRCUIT) ? 8.5 : 6.8;
         } else {
-            // Custom player-built arena fallback: neat 12-waypoint 28x28 loop right in front of the Organizer!
             waypoints = buildFallbackOval(organizer.blockPosition(), organizer.getDirection());
             checkpointRadius = 6.5;
         }
@@ -224,61 +500,183 @@ public final class RaceEventManager {
         double rightZ = dirX;
         float startYaw = (float) (Mth.atan2(-dirX, dirZ) * Mth.RAD_TO_DEG);
 
-        // 3. Place player's RC car on Pole Position (P1) just behind the Start/Finish line!
-        Vec3 p1Pos = new Vec3(startLine.x - dirX * 2.0 - rightX * 1.1, startLine.y + 0.1, startLine.z - dirZ * 2.0 - rightZ * 1.1);
-        playerCar.placeOnStartingGrid(p1Pos, startYaw);
-        playerCar.setInRaceMode(true);
-        playerCar.setRaceFrozen(true);
+        List<RacerState> allRacers = new ArrayList<>();
+        int gridSlot = 0;
 
-        // 4. Spawn 3 competitive AI Rival RC Cars on P2, P3, P4!
-        CarVariant[] aiPool = buildRivalLineup(playerCar.getVariant());
-        double[][] gridOffsets = {
-                {-2.0,  1.1}, // P2 (front right)
-                {-4.2, -1.1}, // P3 (row 2 left)
-                {-4.2,  1.1}  // P4 (row 2 right)
-        };
-        float[] aiSkills = {0.78F, 0.85F, 0.91F};
-        float[] laneOffsets = {-1.1F, 0.0F, 1.1F};
+        // Place all human players onto the staggered 2x2 F1 starting grid
+        for (EntryPair ep : entries) {
+            Vec3 gridPos = computeGridPos(startLine, dirX, dirZ, rightX, rightZ, gridSlot);
+            ep.car().placeOnStartingGrid(gridPos, startYaw);
+            ep.car().setInRaceMode(true);
+            ep.car().setRaceFrozen(true);
 
-        RacerState playerRacer = new RacerState(
-                playerCar.getUUID(),
-                player.getGameProfile().getName(),
-                playerCar.getVariant(),
-                true, 1.0F, 0.0F);
-        List<RacerState> allRacers = new ArrayList<>(4);
-        allRacers.add(playerRacer);
-
-        for (int i = 0; i < 3; i++) {
-            RcCarEntity aiCar = ModEntities.RC_CAR.get().create(level);
-            if (aiCar == null) {
-                continue;
-            }
-            CarVariant rivalVariant = aiPool[i];
-            String aiLabel = formatShortName(rivalVariant);
-            aiCar.setVariant(rivalVariant);
-            aiCar.setAiRacer(true);
-            aiCar.setCustomName(Component.literal(aiLabel).withStyle(rivalVariant.getRarityColor()));
-            aiCar.setCustomNameVisible(true);
-
-            double back = gridOffsets[i][0];
-            double side = gridOffsets[i][1];
-            Vec3 spawnPos = new Vec3(
-                    startLine.x + dirX * back + rightX * side,
-                    startLine.y + 0.1,
-                    startLine.z + dirZ * back + rightZ * side
-            );
-            aiCar.placeOnStartingGrid(spawnPos, startYaw);
-            aiCar.setInRaceMode(true);
-            aiCar.setRaceFrozen(true);
-            level.addFreshEntity(aiCar);
-            allRacers.add(new RacerState(aiCar.getUUID(), aiLabel, rivalVariant, false, aiSkills[i], laneOffsets[i]));
+            allRacers.add(new RacerState(
+                    ep.player().getUUID(),
+                    ep.car().getUUID(),
+                    ep.player().getGameProfile().getName(),
+                    ep.car().getVariant(),
+                    1.0F,
+                    0.0F
+            ));
+            gridSlot++;
         }
 
-        ActiveRace newRace = new ActiveRace(level, player.getUUID(), waypoints, checkpointRadius, playerRacer, allRacers);
-        ACTIVE_RACES.put(player.getUUID(), newRace);
-        sendHudUpdate(player, newRace);
+        // Fill remaining slots up to 4 with AI rivals in Grand Prix mode!
+        if (lobby.mode.fillsWithAi() && allRacers.size() < 4) {
+            int aiNeeded = 4 - allRacers.size();
+            CarVariant hostVariant = entries.get(0).car().getVariant();
+            CarVariant[] aiPool = buildRivalLineup(hostVariant);
+            float[] aiSkills = {0.78F, 0.85F, 0.91F};
+            float[] laneOffsets = {-1.1F, 0.0F, 1.1F};
 
+            for (int i = 0; i < aiNeeded; i++) {
+                RcCarEntity aiCar = ModEntities.RC_CAR.get().create(level);
+                if (aiCar == null) {
+                    continue;
+                }
+                CarVariant rivalVariant = aiPool[i % aiPool.length];
+                String aiLabel = formatShortName(rivalVariant);
+                aiCar.setVariant(rivalVariant);
+                aiCar.setAiRacer(true);
+                aiCar.setCustomName(Component.literal(aiLabel).withStyle(rivalVariant.getRarityColor()));
+                aiCar.setCustomNameVisible(true);
+
+                Vec3 spawnPos = computeGridPos(startLine, dirX, dirZ, rightX, rightZ, gridSlot);
+                aiCar.placeOnStartingGrid(spawnPos, startYaw);
+                aiCar.setInRaceMode(true);
+                aiCar.setRaceFrozen(true);
+                level.addFreshEntity(aiCar);
+
+                allRacers.add(new RacerState(
+                        null,
+                        aiCar.getUUID(),
+                        aiLabel,
+                        rivalVariant,
+                        aiSkills[i % aiSkills.length],
+                        laneOffsets[i % laneOffsets.length]
+                ));
+                gridSlot++;
+            }
+        }
+
+        ActiveRace newRace = new ActiveRace(
+                level, lobby.organizerUuid, lobby.hostUuid, lobby.mode, lobby.laps,
+                waypoints, checkpointRadius, allRacers
+        );
+        ACTIVE_RACES_BY_ORGANIZER.put(lobby.organizerUuid, newRace);
+
+        for (RacerState hr : newRace.humanRacers()) {
+            ServerPlayer sp = getPlayer(level, hr.playerUuid);
+            if (sp != null) {
+                sendHudUpdate(sp, hr, newRace);
+            }
+        }
         level.playSound(null, organizer.blockPosition(), SoundEvents.VILLAGER_CELEBRATE, SoundSource.NEUTRAL, 0.95F, 1.1F);
+    }
+
+    private static Vec3 computeGridPos(Vec3 startLine, double dirX, double dirZ, double rightX, double rightZ, int slot) {
+        int row = slot / 2;
+        double back = -2.0 - (row * 2.4);
+        double side = (slot % 2 == 0) ? -1.1 : 1.1;
+        return new Vec3(
+                startLine.x + dirX * back + rightX * side,
+                startLine.y + 0.1,
+                startLine.z + dirZ * back + rightZ * side
+        );
+    }
+
+    private static void syncLobbyToAllViewers(RaceLobby lobby, String hint) {
+        Iterator<UUID> it = lobby.viewers.iterator();
+        while (it.hasNext()) {
+            UUID viewerId = it.next();
+            ServerPlayer viewer = getPlayer(lobby.level, viewerId);
+            if (viewer == null) {
+                it.remove();
+                continue;
+            }
+            syncLobbyToPlayer(lobby, viewer, hint);
+        }
+    }
+
+    private static void syncLobbyToPlayer(RaceLobby lobby, ServerPlayer viewer, String hint) {
+        List<RaceLobbySyncPayload.LobbyPlayerEntry> roster = new ArrayList<>(lobby.members.size());
+        Set<UUID> claimed = new HashSet<>();
+        for (LobbyMember m : lobby.members.values()) {
+            ServerPlayer sp = getPlayer(lobby.level, m.playerUuid);
+            RcCarEntity car = (sp != null) ? findPlayerCar(lobby.level, sp, claimed) : null;
+            boolean hasCar = car != null;
+            if (car != null) {
+                claimed.add(car.getUUID());
+            } else {
+                m.ready = false;
+            }
+            String variantId = hasCar ? car.getVariant().getId() : CarVariant.FLAME_RUNNER.getId();
+            roster.add(new RaceLobbySyncPayload.LobbyPlayerEntry(
+                    m.playerUuid,
+                    sp != null ? sp.getGameProfile().getName() : m.playerName,
+                    variantId,
+                    hasCar,
+                    m.ready,
+                    m.playerUuid.equals(lobby.hostUuid)
+            ));
+        }
+
+        UUID vid = viewer.getUUID();
+        LobbyMember self = lobby.members.get(vid);
+        boolean viewerJoined = self != null;
+        boolean viewerReady = self != null && self.ready;
+        boolean viewerHasCar = findPlayerCar(lobby.level, viewer) != null;
+
+        PacketDistributor.sendToPlayer(viewer, new RaceLobbySyncPayload(
+                true,
+                lobby.organizerUuid,
+                lobby.arenaName,
+                lobby.mode.getId(),
+                lobby.laps,
+                vid.equals(lobby.hostUuid),
+                viewerJoined,
+                viewerReady,
+                viewerHasCar,
+                hint == null ? "" : hint,
+                roster
+        ));
+    }
+
+    private static void closeLobby(RaceLobby lobby, @Nullable Component notifyMsg) {
+        LOBBIES_BY_ORGANIZER.remove(lobby.organizerUuid);
+        Set<UUID> targets = new HashSet<>(lobby.viewers);
+        targets.addAll(lobby.members.keySet());
+        for (UUID uid : targets) {
+            ServerPlayer sp = getPlayer(lobby.level, uid);
+            if (sp != null) {
+                PacketDistributor.sendToPlayer(sp, RaceLobbySyncPayload.closed(lobby.organizerUuid));
+                if (notifyMsg != null) {
+                    sp.displayClientMessage(notifyMsg, true);
+                }
+            }
+        }
+        lobby.viewers.clear();
+        lobby.members.clear();
+    }
+
+    private static void removePlayerFromOtherLobbies(UUID playerUuid, @Nullable UUID keepOrganizerUuid) {
+        for (RaceLobby lobby : new ArrayList<>(LOBBIES_BY_ORGANIZER.values())) {
+            if (lobby.organizerUuid.equals(keepOrganizerUuid)) {
+                continue;
+            }
+            boolean removedMember = lobby.members.remove(playerUuid) != null;
+            lobby.viewers.remove(playerUuid);
+            if (removedMember) {
+                if (lobby.members.isEmpty()) {
+                    closeLobby(lobby, null);
+                } else {
+                    if (playerUuid.equals(lobby.hostUuid)) {
+                        lobby.hostUuid = lobby.members.keySet().iterator().next();
+                    }
+                    syncLobbyToAllViewers(lobby, "");
+                }
+            }
+        }
     }
 
     @SubscribeEvent
@@ -286,16 +684,45 @@ public final class RaceEventManager {
         if (!ACTIVE_FIREWORK_SHOWS.isEmpty()) {
             tickFireworkShows();
         }
-        if (ACTIVE_RACES.isEmpty()) {
+        if (!LOBBIES_BY_ORGANIZER.isEmpty()) {
+            tickLobbies();
+        }
+        if (ACTIVE_RACES_BY_ORGANIZER.isEmpty()) {
             return;
         }
-        Iterator<Map.Entry<UUID, ActiveRace>> it = ACTIVE_RACES.entrySet().iterator();
+        Iterator<Map.Entry<UUID, ActiveRace>> it = ACTIVE_RACES_BY_ORGANIZER.entrySet().iterator();
         while (it.hasNext()) {
             Map.Entry<UUID, ActiveRace> entry = it.next();
             ActiveRace race = entry.getValue();
             if (!tickRace(race)) {
                 cleanupRaceEntities(race);
+                clearHudForAllHumans(race);
                 it.remove();
+            }
+        }
+    }
+
+    private static void tickLobbies() {
+        for (RaceLobby lobby : new ArrayList<>(LOBBIES_BY_ORGANIZER.values())) {
+            lobby.idleTicks++;
+            Entity org = lobby.level.getEntity(lobby.organizerUuid);
+            if (!(org instanceof Villager v) || v.isRemoved() || lobby.idleTicks > LOBBY_IDLE_TIMEOUT_TICKS) {
+                closeLobby(lobby, Component.translatable("message.rchotwheels.lobby_expired").withStyle(ChatFormatting.GRAY));
+                continue;
+            }
+            // Periodically refresh car/online state every 2 seconds while players have the screen open
+            if (lobby.idleTicks % 40 == 0) {
+                boolean changed = lobby.members.entrySet().removeIf(e -> getPlayer(lobby.level, e.getKey()) == null);
+                if (lobby.members.isEmpty()) {
+                    closeLobby(lobby, null);
+                    continue;
+                }
+                if (changed && !lobby.members.containsKey(lobby.hostUuid)) {
+                    lobby.hostUuid = lobby.members.keySet().iterator().next();
+                }
+                if (!lobby.viewers.isEmpty()) {
+                    syncLobbyToAllViewers(lobby, "");
+                }
             }
         }
     }
@@ -324,17 +751,18 @@ public final class RaceEventManager {
 
     private static boolean tickRace(ActiveRace race) {
         ServerLevel level = race.level;
-        Entity playerEntity = level.getEntity(race.playerUuid);
-        if (!(playerEntity instanceof ServerPlayer player) || player.isRemoved()) {
-            return false;
-        }
+        List<RacerState> humans = race.humanRacers();
 
-        RcCarEntity playerCar = getCar(level, race.playerRacer.carUuid);
-        if (playerCar == null) {
-            player.displayClientMessage(
-                    Component.translatable("message.rchotwheels.race_cancelled").withStyle(ChatFormatting.RED),
-                    true
-            );
+        // Check that at least one human player + car is still active
+        int activeHumans = 0;
+        for (RacerState hr : humans) {
+            ServerPlayer sp = getPlayer(level, hr.playerUuid);
+            RcCarEntity car = getCar(level, hr.carUuid);
+            if (sp != null && car != null) {
+                activeHumans++;
+            }
+        }
+        if (activeHumans == 0) {
             return false;
         }
 
@@ -343,9 +771,17 @@ public final class RaceEventManager {
             if (race.countdownTicks == 60 || race.countdownTicks == 40 || race.countdownTicks == 20) {
                 int num = race.countdownTicks / 20;
                 float pitch = 0.75F + (3 - num) * 0.22F;
-                level.playSound(null, playerCar.blockPosition(), SoundEvents.NOTE_BLOCK_PLING.value(), SoundSource.PLAYERS, 0.9F, pitch);
-                level.playSound(null, player.blockPosition(), SoundEvents.NOTE_BLOCK_PLING.value(), SoundSource.PLAYERS, 0.9F, pitch);
-                sendHudUpdate(player, race);
+                for (RacerState hr : humans) {
+                    ServerPlayer sp = getPlayer(level, hr.playerUuid);
+                    RcCarEntity car = getCar(level, hr.carUuid);
+                    if (sp != null) {
+                        level.playSound(null, sp.blockPosition(), SoundEvents.NOTE_BLOCK_PLING.value(), SoundSource.PLAYERS, 0.9F, pitch);
+                        sendHudUpdate(sp, hr, race);
+                    }
+                    if (car != null) {
+                        level.playSound(null, car.blockPosition(), SoundEvents.NOTE_BLOCK_PLING.value(), SoundSource.PLAYERS, 0.8F, pitch);
+                    }
+                }
             }
             race.countdownTicks--;
             if (race.countdownTicks == 0) {
@@ -355,23 +791,35 @@ public final class RaceEventManager {
                         c.setRaceFrozen(false);
                     }
                 }
-                level.playSound(null, playerCar.blockPosition(), SoundEvents.FIREWORK_ROCKET_LAUNCH, SoundSource.PLAYERS, 1.0F, 1.4F);
-                level.playSound(null, player.blockPosition(), SoundEvents.NOTE_BLOCK_PLING.value(), SoundSource.PLAYERS, 1.0F, 1.85F);
+                for (RacerState hr : humans) {
+                    ServerPlayer sp = getPlayer(level, hr.playerUuid);
+                    RcCarEntity car = getCar(level, hr.carUuid);
+                    if (sp != null) {
+                        level.playSound(null, sp.blockPosition(), SoundEvents.NOTE_BLOCK_PLING.value(), SoundSource.PLAYERS, 1.0F, 1.85F);
+                        sendHudUpdate(sp, hr, race);
+                    }
+                    if (car != null) {
+                        level.playSound(null, car.blockPosition(), SoundEvents.FIREWORK_ROCKET_LAUNCH, SoundSource.PLAYERS, 1.0F, 1.4F);
+                    }
+                }
                 // Trigger a full 5-second arena-wide fireworks display across the entire circuit!
                 startArenaFireworkShow(level, race.waypoints, false);
-                sendHudUpdate(player, race);
             }
             return true;
         }
 
-        // Phase 2: Live 3-Lap Race!
+        // Phase 2: Live Race!
         race.elapsedRaceTicks++;
-        if (race.elapsedRaceTicks > MAX_RACE_TICKS) {
-            player.displayClientMessage(
-                    Component.translatable("message.rchotwheels.race_timeout").withStyle(ChatFormatting.RED),
-                    true
-            );
-            PacketDistributor.sendToPlayer(player, RaceHudPayload.inactive());
+        if (race.elapsedRaceTicks > race.maxRaceTicks) {
+            for (RacerState hr : humans) {
+                ServerPlayer sp = getPlayer(level, hr.playerUuid);
+                if (sp != null) {
+                    sp.displayClientMessage(
+                            Component.translatable("message.rchotwheels.race_timeout").withStyle(ChatFormatting.RED),
+                            true
+                    );
+                }
+            }
             return false;
         }
 
@@ -382,85 +830,146 @@ public final class RaceEventManager {
                 continue;
             }
             if (racer.finished) {
-                if (!racer.isPlayer) {
+                if (!racer.isHuman()) {
                     car.applyAiInput(0.0F, 0.0F, false, false);
                 }
                 continue;
             }
 
             Vec3 target = race.waypoints.get(racer.nextWaypoint);
-            if (!racer.isPlayer) {
+            if (!racer.isHuman()) {
                 driveAiCar(car, racer, target);
             }
 
             double dist = Math.hypot(car.getX() - target.x, car.getZ() - target.z);
             if (dist <= race.checkpointRadius) {
-                advanceCheckpoint(race, racer, player, car);
+                ServerPlayer owner = racer.isHuman() ? getPlayer(level, racer.playerUuid) : null;
+                advanceCheckpoint(race, racer, owner);
             }
         }
 
-        // Spawn glowing checkpoint guide beacon at the player's next waypoint!
-        if (race.elapsedRaceTicks % 5 == 0 && !race.playerRacer.finished) {
-            Vec3 nextWp = race.waypoints.get(race.playerRacer.nextWaypoint);
-            var particle = (race.playerRacer.nextWaypoint == 0) ? ParticleTypes.END_ROD : ParticleTypes.HAPPY_VILLAGER;
-            level.sendParticles(particle, nextWp.x, nextWp.y + 1.4, nextWp.z, 4, 0.6, 0.8, 0.6, 0.02);
+        // Spawn glowing checkpoint guide beacon at each unfinished human racer's next waypoint!
+        if (race.elapsedRaceTicks % 5 == 0) {
+            Set<Integer> spawnedWps = new HashSet<>();
+            for (RacerState hr : humans) {
+                if (!hr.finished && spawnedWps.add(hr.nextWaypoint)) {
+                    Vec3 nextWp = race.waypoints.get(hr.nextWaypoint);
+                    var particle = (hr.nextWaypoint == 0) ? ParticleTypes.END_ROD : ParticleTypes.HAPPY_VILLAGER;
+                    level.sendParticles(particle, nextWp.x, nextWp.y + 1.4, nextWp.z, 4, 0.6, 0.8, 0.6, 0.02);
+                }
+            }
         }
 
-        // Check if player finished all 3 laps!
-        if (race.playerRacer.finished) {
-            PacketDistributor.sendToPlayer(player, RaceHudPayload.inactive());
-            finishRaceWithRewards(race, player, playerCar);
+        // Reward any human player who just finished!
+        for (RacerState hr : humans) {
+            if (hr.finished && !hr.rewarded) {
+                hr.rewarded = true;
+                race.finishedHumanCount++;
+                ServerPlayer sp = getPlayer(level, hr.playerUuid);
+                RcCarEntity car = getCar(level, hr.carUuid);
+                if (sp != null) {
+                    PacketDistributor.sendToPlayer(sp, RaceHudPayload.inactive());
+                    finishRacerWithRewards(race, hr, sp, car);
+                }
+                if (race.postFinishTicksRemaining < 0 && humans.size() > 1) {
+                    race.postFinishTicksRemaining = POST_FINISH_GRACE_TICKS;
+                }
+            }
+        }
+
+        // Check if all online human players finished
+        boolean anyUnfinishedHuman = false;
+        for (RacerState hr : humans) {
+            if (!hr.finished && getPlayer(level, hr.playerUuid) != null && getCar(level, hr.carUuid) != null) {
+                anyUnfinishedHuman = true;
+                break;
+            }
+        }
+        if (!anyUnfinishedHuman) {
             return false;
         }
 
-        // Stream crisp live leaderboard, % progress, and timer to the client's pixelated racing HUD every 3 ticks!
+        // Post-first-finisher grace timer for multiplayer races
+        if (race.postFinishTicksRemaining > 0) {
+            race.postFinishTicksRemaining--;
+            if (race.postFinishTicksRemaining == 0) {
+                // Award remaining unfinished racers their current standing & wrap up
+                for (RacerState hr : humans) {
+                    if (!hr.rewarded) {
+                        hr.rewarded = true;
+                        ServerPlayer sp = getPlayer(level, hr.playerUuid);
+                        RcCarEntity car = getCar(level, hr.carUuid);
+                        if (sp != null) {
+                            PacketDistributor.sendToPlayer(sp, RaceHudPayload.inactive());
+                            finishRacerWithRewards(race, hr, sp, car);
+                        }
+                    }
+                }
+                return false;
+            }
+        }
+
+        // Stream crisp personalized live leaderboard, % progress, and timer to each unfinished human racer every 3 ticks!
         if (race.elapsedRaceTicks % 3 == 0) {
-            sendHudUpdate(player, race);
+            for (RacerState hr : humans) {
+                if (!hr.finished) {
+                    ServerPlayer sp = getPlayer(level, hr.playerUuid);
+                    if (sp != null) {
+                        sendHudUpdate(sp, hr, race);
+                    }
+                }
+            }
         }
 
         return true;
     }
 
-    private static void sendHudUpdate(ServerPlayer player, ActiveRace race) {
-        RcCarEntity playerCar = getCar(race.level, race.playerRacer.carUuid);
+    private static void sendHudUpdate(ServerPlayer player, RacerState self, ActiveRace race) {
+        RcCarEntity playerCar = getCar(race.level, self.carUuid);
         Vec3 playerPos = playerCar != null ? playerCar.position() : race.waypoints.get(0);
 
-        List<RacerState> sorted = new ArrayList<>(race.allRacers);
-        sorted.sort(Comparator.comparingDouble((RacerState r) -> {
-            RcCarEntity c = getCar(race.level, r.carUuid);
-            Vec3 pos = c != null ? c.position() : race.waypoints.get(0);
-            return -r.progressScore(pos, race.waypoints);
-        }));
+        List<RacerState> sorted = getSortedStandings(race);
 
         int playerRank = 1;
         List<RaceHudPayload.RacerEntry> entries = new ArrayList<>(sorted.size());
         for (int i = 0; i < sorted.size(); i++) {
             RacerState r = sorted.get(i);
             int rank = i + 1;
-            if (r.isPlayer) {
+            boolean isSelf = r == self;
+            if (isSelf) {
                 playerRank = rank;
             }
             int gap = 0;
-            if (!r.isPlayer) {
+            if (!isSelf) {
                 RcCarEntity c = getCar(race.level, r.carUuid);
                 if (c != null) {
                     gap = (int) Math.round(Math.hypot(c.getX() - playerPos.x, c.getZ() - playerPos.z));
                 }
             }
-            entries.add(new RaceHudPayload.RacerEntry(rank, r.displayName, r.variant.getId(), gap, r.isPlayer));
+            entries.add(new RaceHudPayload.RacerEntry(rank, r.displayName, r.variant.getId(), gap, isSelf));
         }
 
-        int pct = race.playerRacer.computeCompletionPercent(race.waypoints.size());
+        int pct = self.computeCompletionPercent(race.waypoints.size(), race.totalLaps);
         PacketDistributor.sendToPlayer(player, new RaceHudPayload(
                 true,
                 race.countdownTicks,
-                race.playerRacer.lap,
-                TOTAL_LAPS,
+                self.lap,
+                race.totalLaps,
                 pct,
                 race.elapsedRaceTicks,
                 playerRank,
                 entries
         ));
+    }
+
+    private static List<RacerState> getSortedStandings(ActiveRace race) {
+        List<RacerState> sorted = new ArrayList<>(race.allRacers);
+        sorted.sort(Comparator.comparingDouble((RacerState r) -> {
+            RcCarEntity c = getCar(race.level, r.carUuid);
+            Vec3 pos = c != null ? c.position() : race.waypoints.get(0);
+            return -r.progressScore(pos, race.waypoints);
+        }));
+        return sorted;
     }
 
     private static void driveAiCar(RcCarEntity car, RacerState racer, Vec3 wp) {
@@ -477,96 +986,128 @@ public final class RaceEventManager {
         car.applyAiInput(throttle, steer, drift, boost);
     }
 
-    private static void advanceCheckpoint(ActiveRace race, RacerState racer, ServerPlayer player, RcCarEntity car) {
+    private static void advanceCheckpoint(ActiveRace race, RacerState racer, @Nullable ServerPlayer player) {
         int wpCount = race.waypoints.size();
         if (racer.nextWaypoint == 0) {
-            // Crossed the Start/Finish Line after completing the full loop!
-            if (racer.lap >= TOTAL_LAPS) {
+            if (racer.lap >= race.totalLaps) {
                 racer.finished = true;
                 racer.finishTick = race.elapsedRaceTicks;
                 return;
             }
             racer.lap++;
             racer.nextWaypoint = 1;
-            if (racer.isPlayer) {
-                String lapMsg = (racer.lap == TOTAL_LAPS) ? "FINAL LAP! (" + TOTAL_LAPS + "/" + TOTAL_LAPS + ")" : "LAP " + racer.lap + "/" + TOTAL_LAPS + "!";
+            if (player != null) {
+                String lapMsg = (racer.lap == race.totalLaps)
+                        ? "FINAL LAP! (" + race.totalLaps + "/" + race.totalLaps + ")"
+                        : "LAP " + racer.lap + "/" + race.totalLaps + "!";
                 player.displayClientMessage(Component.literal(lapMsg).withStyle(ChatFormatting.YELLOW, ChatFormatting.BOLD), true);
-                race.level.playSound(null, player.blockPosition(), SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.9F, racer.lap == TOTAL_LAPS ? 1.55F : 1.25F);
+                race.level.playSound(null, player.blockPosition(), SoundEvents.EXPERIENCE_ORB_PICKUP,
+                        SoundSource.PLAYERS, 0.9F, racer.lap == race.totalLaps ? 1.55F : 1.25F);
             }
         } else {
             racer.nextWaypoint = (racer.nextWaypoint + 1) % wpCount;
         }
     }
 
-    private static void finishRaceWithRewards(ActiveRace race, ServerPlayer player, RcCarEntity playerCar) {
-        int rank = computePlayerRank(race);
-        int emeralds = switch (rank) {
-            case 1 -> 12;
-            case 2 -> 6;
-            case 3 -> 3;
-            default -> 1;
-        };
+    private static void finishRacerWithRewards(ActiveRace race, RacerState racer, ServerPlayer player, @Nullable RcCarEntity playerCar) {
+        List<RacerState> sorted = getSortedStandings(race);
+        int rank = Math.max(1, sorted.indexOf(racer) + 1);
+        racer.finalRank = rank;
 
-        ItemStack prize = new ItemStack(Items.EMERALD, emeralds);
-        if (!player.getInventory().add(prize)) {
-            player.drop(prize, false);
-        }
+        String timeStr = formatTime(racer.finished ? racer.finishTick : race.elapsedRaceTicks);
 
-        // Award a placeable 3D Grand Prix Trophy for podium finishes (1st = Diamond, 2nd = Gold, 3rd = Bronze)!
-        ItemStack trophy = switch (rank) {
-            case 1 -> new ItemStack(ModItems.DIAMOND_TROPHY.get(), 1);
-            case 2 -> new ItemStack(ModItems.GOLD_TROPHY.get(), 1);
-            case 3 -> new ItemStack(ModItems.BRONZE_TROPHY.get(), 1);
-            default -> ItemStack.EMPTY;
-        };
-        if (!trophy.isEmpty() && !player.getInventory().add(trophy)) {
-            player.drop(trophy, false);
-        }
-
-        String timeStr = formatTime(race.elapsedRaceTicks);
-        ChatFormatting color = (rank == 1) ? ChatFormatting.AQUA : (rank == 2 ? ChatFormatting.YELLOW : ChatFormatting.GOLD);
-        if (!trophy.isEmpty()) {
+        if (race.mode == RaceMode.TIME_TRIAL) {
+            int emeralds = Math.min(8, 1 + race.totalLaps);
+            ItemStack prize = new ItemStack(Items.EMERALD, emeralds);
+            if (!player.getInventory().add(prize)) {
+                player.drop(prize, false);
+            }
             player.sendSystemMessage(Component.translatable(
-                    "message.rchotwheels.race_finish_trophy",
-                    formatOrdinal(rank),
+                    "message.rchotwheels.time_trial_finish",
+                    race.totalLaps,
                     timeStr,
-                    emeralds,
-                    trophy.getHoverName()
-            ).withStyle(color, ChatFormatting.BOLD));
+                    emeralds
+            ).withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD));
             player.displayClientMessage(
-                    Component.literal(formatOrdinal(rank) + " PLACE! (" + timeStr + ") +" + emeralds + " Emeralds + " + trophy.getHoverName().getString() + "!")
-                            .withStyle(color, ChatFormatting.BOLD),
+                    Component.literal("TIME TRIAL COMPLETE! (" + timeStr + ") +" + emeralds + " Emeralds!")
+                            .withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD),
                     true
             );
         } else {
-            player.sendSystemMessage(Component.translatable(
-                    "message.rchotwheels.race_finish",
-                    formatOrdinal(rank),
-                    timeStr,
-                    emeralds
-            ).withStyle(ChatFormatting.GREEN, ChatFormatting.BOLD));
-            player.displayClientMessage(
-                    Component.literal(formatOrdinal(rank) + " PLACE! (" + timeStr + ") +" + emeralds + " Emeralds!")
-                            .withStyle(ChatFormatting.GREEN, ChatFormatting.BOLD),
-                    true
-            );
+            int emeralds = switch (rank) {
+                case 1 -> 12;
+                case 2 -> 6;
+                case 3 -> 3;
+                default -> 1;
+            };
+
+            ItemStack prize = new ItemStack(Items.EMERALD, emeralds);
+            if (!player.getInventory().add(prize)) {
+                player.drop(prize, false);
+            }
+
+            // Award placeable 3D Grand Prix Trophy for podium finishes (1st = Diamond, 2nd = Gold, 3rd = Bronze)!
+            ItemStack trophy = switch (rank) {
+                case 1 -> new ItemStack(ModItems.DIAMOND_TROPHY.get(), 1);
+                case 2 -> new ItemStack(ModItems.GOLD_TROPHY.get(), 1);
+                case 3 -> new ItemStack(ModItems.BRONZE_TROPHY.get(), 1);
+                default -> ItemStack.EMPTY;
+            };
+            if (!trophy.isEmpty() && !player.getInventory().add(trophy)) {
+                player.drop(trophy, false);
+            }
+
+            ChatFormatting color = (rank == 1) ? ChatFormatting.AQUA : (rank == 2 ? ChatFormatting.YELLOW : ChatFormatting.GOLD);
+            Component broadcastMsg = !trophy.isEmpty()
+                    ? Component.translatable(
+                            "message.rchotwheels.race_finish_trophy_named",
+                            player.getGameProfile().getName(),
+                            formatOrdinal(rank),
+                            timeStr,
+                            emeralds,
+                            trophy.getHoverName()
+                    ).withStyle(color, ChatFormatting.BOLD)
+                    : Component.translatable(
+                            "message.rchotwheels.race_finish_named",
+                            player.getGameProfile().getName(),
+                            formatOrdinal(rank),
+                            timeStr,
+                            emeralds
+                    ).withStyle(ChatFormatting.GREEN, ChatFormatting.BOLD);
+
+            for (RacerState hr : race.humanRacers()) {
+                ServerPlayer participant = getPlayer(race.level, hr.playerUuid);
+                if (participant != null) {
+                    participant.sendSystemMessage(broadcastMsg);
+                }
+            }
+
+            String actionBar = !trophy.isEmpty()
+                    ? formatOrdinal(rank) + " PLACE! (" + timeStr + ") +" + emeralds + " Emeralds + " + trophy.getHoverName().getString() + "!"
+                    : formatOrdinal(rank) + " PLACE! (" + timeStr + ") +" + emeralds + " Emeralds!";
+            player.displayClientMessage(Component.literal(actionBar).withStyle(color, ChatFormatting.BOLD), true);
         }
 
         race.level.playSound(null, player.blockPosition(),
                 rank == 1 ? SoundEvents.UI_TOAST_CHALLENGE_COMPLETE : SoundEvents.PLAYER_LEVELUP,
                 SoundSource.PLAYERS, 0.95F, 1.1F);
-        race.level.sendParticles(ParticleTypes.FIREWORK,
-                playerCar.getX(), playerCar.getY() + 1.0, playerCar.getZ(),
-                24, 1.2, 0.8, 1.2, 0.1);
-        // Trigger a 5-second grand finale firework show erupting across the entire arena!
-        startArenaFireworkShow(race.level, race.waypoints, true);
+        if (playerCar != null) {
+            race.level.sendParticles(ParticleTypes.FIREWORK,
+                    playerCar.getX(), playerCar.getY() + 1.0, playerCar.getZ(),
+                    24, 1.2, 0.8, 1.2, 0.1);
+        }
+
+        // Trigger the 5-second grand finale firework show across the entire arena on the first finisher!
+        if (!race.grandFinaleTriggered) {
+            race.grandFinaleTriggered = true;
+            startArenaFireworkShow(race.level, race.waypoints, true);
+        }
     }
 
     private static void startArenaFireworkShow(ServerLevel level, List<Vec3> waypoints, boolean grandFinale) {
         if (waypoints.isEmpty()) {
             return;
         }
-        // Build launch spots covering the entire circuit perimeter + center infield!
         List<Vec3> spots = new ArrayList<>(waypoints.size() + 2);
         double sumX = 0.0;
         double sumY = 0.0;
@@ -596,7 +1137,7 @@ public final class RaceEventManager {
         double offsetX = (level.random.nextDouble() - 0.5) * 6.0;
         double offsetZ = (level.random.nextDouble() - 0.5) * 6.0;
         double fx = spot.x + offsetX;
-        double fy = spot.y + 3.5; // Launch safely above ground/arch level
+        double fy = spot.y + 3.5;
         double fz = spot.z + offsetZ;
 
         int[] colors = palettes[Math.floorMod(seed, palettes.length)];
@@ -617,30 +1158,29 @@ public final class RaceEventManager {
         level.addFreshEntity(rocket);
     }
 
-    private static int computePlayerRank(ActiveRace race) {
-        List<RacerState> sorted = new ArrayList<>(race.allRacers);
-        sorted.sort(Comparator.comparingDouble((RacerState r) -> {
-            RcCarEntity c = getCar(race.level, r.carUuid);
-            Vec3 pos = c != null ? c.position() : race.waypoints.get(0);
-            return -r.progressScore(pos, race.waypoints);
-        }));
-        for (int i = 0; i < sorted.size(); i++) {
-            if (sorted.get(i).isPlayer) {
-                return i + 1;
+    private static void cancelRace(ActiveRace race, boolean notify) {
+        cleanupRaceEntities(race);
+        ACTIVE_RACES_BY_ORGANIZER.remove(race.organizerUuid);
+        for (RacerState hr : race.humanRacers()) {
+            ServerPlayer sp = getPlayer(race.level, hr.playerUuid);
+            if (sp != null) {
+                PacketDistributor.sendToPlayer(sp, RaceHudPayload.inactive());
+                if (notify) {
+                    sp.displayClientMessage(
+                            Component.translatable("message.rchotwheels.race_cancelled").withStyle(ChatFormatting.GRAY),
+                            true
+                    );
+                }
             }
         }
-        return sorted.size();
     }
 
-    private static void cancelRace(ServerPlayer player, ActiveRace race, boolean notify) {
-        cleanupRaceEntities(race);
-        ACTIVE_RACES.remove(player.getUUID());
-        PacketDistributor.sendToPlayer(player, RaceHudPayload.inactive());
-        if (notify) {
-            player.displayClientMessage(
-                    Component.translatable("message.rchotwheels.race_cancelled").withStyle(ChatFormatting.GRAY),
-                    true
-            );
+    private static void clearHudForAllHumans(ActiveRace race) {
+        for (RacerState hr : race.humanRacers()) {
+            ServerPlayer sp = getPlayer(race.level, hr.playerUuid);
+            if (sp != null) {
+                PacketDistributor.sendToPlayer(sp, RaceHudPayload.inactive());
+            }
         }
     }
 
@@ -652,18 +1192,41 @@ public final class RaceEventManager {
             }
             car.setRaceFrozen(false);
             car.setInRaceMode(false);
-            if (!r.isPlayer && car.isAiRacer()) {
+            if (!r.isHuman() && car.isAiRacer()) {
                 race.level.sendParticles(ParticleTypes.POOF, car.getX(), car.getY() + 0.3, car.getZ(), 8, 0.25, 0.15, 0.25, 0.04);
                 car.discard();
             }
         }
     }
 
+    private static @Nullable ActiveRace findActiveRaceForPlayer(UUID playerUuid) {
+        for (ActiveRace race : ACTIVE_RACES_BY_ORGANIZER.values()) {
+            if (race.findHuman(playerUuid) != null) {
+                return race;
+            }
+        }
+        return null;
+    }
+
+    private static String resolveArenaDisplayName(ServerLevel level, Villager organizer) {
+        RacePodiumBlockEntity podium = findNearbyPodium(level, organizer);
+        if (podium != null && podium.hasArenaData() && podium.getArenaType() != null) {
+            return (podium.getArenaType() == ArenaType.MEGA_CIRCUIT)
+                    ? "Mega Circuit (101x101)"
+                    : "Grand Prix Circuit (55x47)";
+        }
+        return "Custom Circuit";
+    }
+
     private static @Nullable RcCarEntity findPlayerCar(ServerLevel level, ServerPlayer player) {
+        return findPlayerCar(level, player, Set.of());
+    }
+
+    private static @Nullable RcCarEntity findPlayerCar(ServerLevel level, ServerPlayer player, Set<UUID> excludedCars) {
         // 1. Check held or inventory RC Controller for paired car
         for (ItemStack stack : List.of(player.getMainHandItem(), player.getOffhandItem())) {
             RcCarEntity linked = RcControllerItem.findLinkedCar(level, player, stack);
-            if (linked != null && !linked.isAiRacer()) {
+            if (linked != null && !linked.isAiRacer() && !excludedCars.contains(linked.getUUID())) {
                 return linked;
             }
         }
@@ -671,14 +1234,15 @@ public final class RaceEventManager {
             ItemStack inv = player.getInventory().getItem(i);
             if (inv.getItem() instanceof RcControllerItem) {
                 RcCarEntity linked = RcControllerItem.findLinkedCar(level, player, inv);
-                if (linked != null && !linked.isAiRacer()) {
+                if (linked != null && !linked.isAiRacer() && !excludedCars.contains(linked.getUUID())) {
                     return linked;
                 }
             }
         }
         // 2. Fallback: nearest non-AI RC car within 80 blocks (preferring player-owned)
         AABB box = player.getBoundingBox().inflate(80.0);
-        return level.getEntitiesOfClass(RcCarEntity.class, box, c -> !c.isRemoved() && !c.isAiRacer())
+        return level.getEntitiesOfClass(RcCarEntity.class, box,
+                        c -> !c.isRemoved() && !c.isAiRacer() && !excludedCars.contains(c.getUUID()))
                 .stream()
                 .min(Comparator
                         .comparing((RcCarEntity c) -> !player.getUUID().equals(c.getOwnerUuid()))
@@ -764,19 +1328,42 @@ public final class RaceEventManager {
         return (e instanceof RcCarEntity car && !car.isRemoved()) ? car : null;
     }
 
+    private static @Nullable ServerPlayer getPlayer(ServerLevel level, @Nullable UUID uuid) {
+        if (uuid == null) {
+            return null;
+        }
+        Entity e = level.getEntity(uuid);
+        return (e instanceof ServerPlayer sp && !sp.isRemoved()) ? sp : null;
+    }
+
     @SubscribeEvent
     public static void onPlayerLogout(PlayerEvent.PlayerLoggedOutEvent event) {
-        ActiveRace race = ACTIVE_RACES.remove(event.getEntity().getUUID());
-        if (race != null) {
-            cleanupRaceEntities(race);
-        }
+        handlePlayerDeparture(event.getEntity().getUUID());
     }
 
     @SubscribeEvent
     public static void onPlayerChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
-        ActiveRace race = ACTIVE_RACES.remove(event.getEntity().getUUID());
+        handlePlayerDeparture(event.getEntity().getUUID());
+    }
+
+    private static void handlePlayerDeparture(UUID playerUuid) {
+        removePlayerFromOtherLobbies(playerUuid, null);
+
+        ActiveRace race = findActiveRaceForPlayer(playerUuid);
         if (race != null) {
-            cleanupRaceEntities(race);
+            RacerState hr = race.findHuman(playerUuid);
+            if (hr != null) {
+                RcCarEntity car = getCar(race.level, hr.carUuid);
+                if (car != null) {
+                    car.setRaceFrozen(false);
+                    car.setInRaceMode(false);
+                }
+                race.allRacers.remove(hr);
+            }
+            if (race.humanRacers().isEmpty()) {
+                cleanupRaceEntities(race);
+                ACTIVE_RACES_BY_ORGANIZER.remove(race.organizerUuid);
+            }
         }
     }
 }
