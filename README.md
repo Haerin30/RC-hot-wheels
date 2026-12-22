@@ -8,7 +8,7 @@ Drive miniature RC Hot Wheels cars around your Minecraft 1.21.1 world with arcad
   - **4 Playable RC Military Vehicles (4 Lives Each — `♥♥♥♥`)**:
     - **RC M1A2 Abrams Tank** & **RC Tiger I Heavy Tank**: Heavy tracked tanks firing explosive AP tank shells (1 full life per hit, zero block griefing, turret recoil & smoke!).
     - **RC Gepard Twin-35mm SPAA** & **RC ZSU-23-4 Shilka Quad-SPAA**: Rapid-fire anti-air autocannon vehicles with spinning radar dishes firing fast AA tracer bursts (2 hits = 1 full life).
-  - **RC Controller Combat Controls**: Pair any Tank or SPAA with your **RC Remote Controller** — Right-Click to start/stop control, `WASD` tank-pivot driving, **Mouse** to aim the turret 360° independently of the hull (with tactical aiming reticle in Follow Camera!), **`Space` or `Left-Click`** to fire, `Shift` overdrive, `V` Follow Camera, `R` recall.
+  - **RC Controller Combat Controls**: Pair any Tank or SPAA with your **RC Remote Controller** — Right-Click to enter/exit RC camera & control, `WASD` tank-pivot driving, **Mouse** to aim the turret 360° independently of the hull (with tactical aiming reticle!), **`Space` or `Left-Click`** to fire, `Shift` overdrive, `R` recall.
   - **RC Military Supply Stall & Battle Command Podium**: Assign **RC Military Dealer** (all Master trades unlocked + 5–10 min auto-restock + zombie self-defense) and **RC Battle Organizer** villagers!
   - **Military Battleground Blueprint (`57×57`)**: Includes footprint validation popup; villager builds a fortified octagonal tank battleground with sandbag bunkers, central drive-through ruins, watchtower floodlights, Military Stall, Battle Podium, and **4 ambient Villager Military NPCs** (`Sgt. Rex`, `Cpl. Nova`, `Lt. Vance`, `Pvt. Kira`) actively fighting mock tank battles!
   - **Live Multiplayer Battle Lobby & Events**: Right-click the **RC Battle Organizer** to choose **Tank Skirmish (vs AI)**, **Multiplayer PvP (2–8 players)**, or **Solo Survival (1v3 AI)** — 4 lives each, live battle HUD, fireworks, Emerald prizes, and Bronze / Gold / Diamond Trophies!
@@ -54,7 +54,7 @@ Drive miniature RC Hot Wheels cars around your Minecraft 1.21.1 world with arcad
   - **Custom Realistic RC Car Audio**: Continuous 3D looping hybrid brushless-motor & miniature exhaust engine sound with simulated **6-speed gear-shift RPM pitch**, per-casting engine tone (deep V8 Flame Runner → high-revving Formula 1 scream), smooth rubber tire drift screech, pressurized nitro/turbo spool whoosh, and crisp exhaust backfire pops!
 - **Handheld RC Remote Controller**:
   - Right-click any RC car or military tank/SPAA to pair (placing a vehicle also auto-pairs with an unpaired controller in your inventory).
-  - **Explicit Start/Stop**: Simply holding the controller lets you walk normally; **Right-Click (use)** the controller to start controlling your RC vehicle, and Right-Click again (or switch hotbar slots) to stop!
+  - **Explicit Start/Stop (No Free-Cam)**: Simply holding the controller lets you walk normally; **Right-Click (use)** the controller to jump directly into the **RC Camera & Control**, and Right-Click again (or switch hotbar slots) to exit back to your character!
   - **Auto-Control on Events**: Starting any **Grand Prix Race** or **Military Battle** automatically engages both **RC Control** and **RC Follow Camera** for every participating player, releasing cleanly when the event finishes.
 - **Toggleable RC Follow Camera, Long-Range Rendering & Racing HUD**:
   - Press `V` or **Right-Click** in the air with the paired controller to toggle the smooth chase camera.
@@ -73,7 +73,7 @@ Drive miniature RC Hot Wheels cars around your Minecraft 1.21.1 world with arcad
 | `A` / `D` | Steer Left / Right |
 | `Space` | Drift (hold while turning to slide & charge Mini-Turbo) |
 | `Shift` or `Ctrl` | Turbo Boost |
-| `V` or `Right-Click` | Toggle RC Follow Camera |
+| `Right-Click` | Enter / Exit RC Control & Camera |
 | `R` | Recall RC Car back to your feet |
 | `Sneak + Right-Click` / Punch car | Pick up the RC car |
 
@@ -85,7 +85,7 @@ Requires **Java 21** (automatically provisioned via Gradle toolchains if needed)
 ./gradlew build
 ```
 
-The compiled mod JAR will be output to `build/libs/rchotwheels-2.1.0.jar`.
+The compiled mod JAR will be output to `build/libs/rchotwheels-2.1.1.jar`.
 
 To test directly in a dev client:
 
