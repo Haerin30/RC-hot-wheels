@@ -9,10 +9,12 @@ import com.rchotwheels.registry.ModEntities;
 import com.rchotwheels.registry.ModVillagers;
 import com.rchotwheels.world.ArenaType;
 import com.rchotwheels.world.GrandPrixArenaLayout;
+import it.unimi.dsi.fastutil.ints.IntList;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -24,8 +26,11 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.projectile.FireworkRocketEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.FireworkExplosion;
+import net.minecraft.world.item.component.Fireworks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -309,6 +314,8 @@ public final class RaceEventManager {
                 }
                 level.playSound(null, playerCar.blockPosition(), SoundEvents.FIREWORK_ROCKET_LAUNCH, SoundSource.PLAYERS, 1.0F, 1.4F);
                 level.playSound(null, player.blockPosition(), SoundEvents.NOTE_BLOCK_PLING.value(), SoundSource.PLAYERS, 1.0F, 1.85F);
+                // Launch celebratory Hot Wheels start fireworks flanking the Start/Finish Line!
+                launchRaceFireworks(level, race.waypoints.get(0), 4, false);
                 sendHudUpdate(player, race);
             }
             return true;
@@ -482,6 +489,45 @@ public final class RaceEventManager {
         race.level.sendParticles(ParticleTypes.FIREWORK,
                 playerCar.getX(), playerCar.getY() + 1.0, playerCar.getZ(),
                 24, 1.2, 0.8, 1.2, 0.1);
+        // Grand celebratory firework rocket barrage above the Finish Line & winner!
+        launchRaceFireworks(race.level, race.waypoints.get(0), rank == 1 ? 8 : 5, true);
+    }
+
+    private static void launchRaceFireworks(ServerLevel level, Vec3 center, int count, boolean grandFinale) {
+        int[][] palettes = {
+                {0xFF6A00, 0xFFE028}, // Hot Wheels Orange & Yellow
+                {0xE01C1C, 0xFF8800}, // Flame Red & Amber
+                {0x28F0FF, 0xFFFFFF}, // Electric Nitro Cyan & White
+                {0xD8FF2A, 0xFFD700}  // Neon Lime & Championship Gold
+        };
+        FireworkExplosion.Shape[] shapes = grandFinale
+                ? new FireworkExplosion.Shape[]{FireworkExplosion.Shape.STAR, FireworkExplosion.Shape.LARGE_BALL, FireworkExplosion.Shape.BURST}
+                : new FireworkExplosion.Shape[]{FireworkExplosion.Shape.SMALL_BALL, FireworkExplosion.Shape.BURST};
+
+        for (int i = 0; i < count; i++) {
+            double angle = (Math.PI * 2.0 * i) / count;
+            double radius = grandFinale ? 4.5 : 3.8;
+            double fx = center.x + Math.cos(angle) * radius;
+            double fy = center.y + 3.2; // Launch safely above ground/arch level
+            double fz = center.z + Math.sin(angle) * radius;
+
+            int[] colors = palettes[i % palettes.length];
+            FireworkExplosion.Shape shape = shapes[i % shapes.length];
+            int flight = grandFinale ? (1 + (i % 2)) : 1;
+
+            ItemStack rocketStack = new ItemStack(Items.FIREWORK_ROCKET);
+            FireworkExplosion explosion = new FireworkExplosion(
+                    shape,
+                    IntList.of(colors[0], colors[1]),
+                    IntList.of(0xFFFFFF, 0xFFD93D),
+                    true,
+                    grandFinale
+            );
+            rocketStack.set(DataComponents.FIREWORKS, new Fireworks(flight, List.of(explosion)));
+
+            FireworkRocketEntity rocket = new FireworkRocketEntity(level, fx, fy, fz, rocketStack);
+            level.addFreshEntity(rocket);
+        }
     }
 
     private static int computePlayerRank(ActiveRace race) {
